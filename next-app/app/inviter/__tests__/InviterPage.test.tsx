@@ -94,6 +94,13 @@ function renderPage() {
   );
 }
 
+/** "Lav et invitationslink", once it works: it stands from the first paint, usable when the page has arrived. */
+async function createButton() {
+  const button = await screen.findByRole("button", { name: "Lav et invitationslink" });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  return button;
+}
+
 describe("InviterPage", () => {
   it("lists my links: the name, what it recommends and how many came", async () => {
     links = [
@@ -110,7 +117,7 @@ describe("InviterPage", () => {
 
   it("makes a link with a group and shows it to copy", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
 
     fireEvent.change(screen.getByLabelText("Navn på linket"), { target: { value: "  Haven  " } });
     // Picked in the group picker (OSO-1488), not ticked in a list.
@@ -137,7 +144,7 @@ describe("InviterPage", () => {
       ),
     );
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
 
     // In the group picker (OSO-1488): offered, muted, with why, and a click takes nothing.
     const recommend = await screen.findByRole("combobox", { name: "Søg efter grupper" });
@@ -222,7 +229,7 @@ describe("InviterPage", () => {
 
   it("offers the QR code for a link just made", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
     fireEvent.change(screen.getByLabelText("Navn på linket"), { target: { value: "Haven" } });
     fireEvent.click(screen.getByRole("button", { name: "Lav link" }));
     await screen.findByLabelText("Dit invitationslink");
@@ -283,7 +290,7 @@ describe("InviterPage", () => {
 
   it("a new link starts with a message, which can be removed or changed", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
     const message = screen.getByLabelText("Personlig besked") as HTMLTextAreaElement;
     expect(message.value).toBe(DEFAULT_MESSAGE);
 
@@ -337,7 +344,7 @@ describe("InviterPage", () => {
 
   it("the new-link dialog has the notify switch on, and sends it only when unchecked", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
 
     const sw = screen.getByRole("switch", { name: "Giv besked ved tilmelding" });
     expect(sw.getAttribute("aria-checked")).toBe("true");
@@ -382,7 +389,7 @@ describe("InviterPage — on a phone", () => {
       vi.fn((query: string) => ({ matches: query === PHONE, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
     );
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Lav et invitationslink" }));
+    fireEvent.click(await createButton());
     expect(push).toHaveBeenCalledWith("/inviter/nyt-link");
     expect(screen.queryByRole("dialog")).toBeNull();
     vi.unstubAllGlobals();

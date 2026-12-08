@@ -26,6 +26,7 @@ import m from "@/lib/i18n/messages/inviter";
 import qr from "@/lib/i18n/messages/cQr";
 import { Loader, useLoadGate } from "@/components/ui/Loading";
 import { cn } from "@/components/ui/cn";
+import { SWITCH_TRACK_ON } from "@/components/ui/Switch";
 
 // Loaded on the first press: the QR encoder is not worth carrying on every visit (OSO-1543).
 const QrDialog = dynamic(() => import("@/components/QrDialog").then((mod) => mod.QrDialog), { ssr: false });
@@ -62,15 +63,14 @@ export function InviterView() {
 
   return (
     <div className="max-w-[548px] mx-auto px-6 py-10 sm:py-16">
+      <div className="flex flex-col gap-10">
+      {/* One top, loading or not: it stays put while what is under it arrives.
+          Its button works once the page has (and `me`, so the right top). */}
+      <InviterTop canInvite={me?.can.invite} onCreate={page.show ? () => newLink.start() : undefined} />
       {!page.show ? (
-        <>
-          <PageHeader title={tm.title} />
-          <Loader />
-        </>
+        <Loader />
       ) : (
         <div className={cn("flex flex-col gap-10", page.fade && "animate-arrive")}>
-          {canInvite ? <InviteHero onCreate={() => newLink.start()} /> : <PageHeader title={tm.title} />}
-
           {deactivateError && <p role="alert" className="text-sm text-destructive">{tm.couldNotDeactivate}</p>}
 
           {links.isLoadingError || !links.data ? (
@@ -97,6 +97,7 @@ export function InviterView() {
           )}
         </div>
       )}
+      </div>
 
       {newLink.dialog}
       {editing && <EditInviteLinkDialog link={editing} onClose={() => setEditing(null)} />}
@@ -126,11 +127,22 @@ export function InviterView() {
 }
 
 /**
+ * THE PAGE'S TOP, THE SAME WHILE IT LOADS: the hero for anyone who may invite,
+ * and while that is not yet known; the plain title for whom "Kan invitere" is off.
+ * `me` is nearly always cached by then; on a cold load with the switch off the
+ * hero gives way to the title once, accepted for the rare case it is.
+ */
+function InviterTop({ canInvite, onCreate }: { canInvite: boolean | undefined; onCreate?: () => void }) {
+  const tm = useT(m);
+  return canInvite === false ? <PageHeader title={tm.title} /> : <InviteHero onCreate={onCreate} />;
+}
+
+/**
  * WHAT A LINK IS FOR, BEFORE THE BUTTON THAT MAKES ONE — the page is often
  * opened by somebody who has never seen an invitation link. Its heading is
  * the page's.
  */
-function InviteHero({ onCreate }: { onCreate: () => void }) {
+function InviteHero({ onCreate }: { onCreate?: () => void }) {
   const tm = useT(m);
   return (
     <div className="flex flex-col gap-6">
@@ -139,7 +151,8 @@ function InviteHero({ onCreate }: { onCreate: () => void }) {
         <h1 className="text-2xl font-bold leading-8 text-foreground">{tm.heroTitle}</h1>
         <p className="text-base font-light leading-[26px] text-foreground">{tm.heroBody}</p>
       </div>
-      <Button type="button" size="lg" onClick={onCreate} className="w-full">
+      {/* Without `onCreate` (the page still on its way) the button is there, not yet usable. */}
+      <Button type="button" size="lg" onClick={onCreate} disabled={!onCreate} className="w-full">
         {tm.createLink}
       </Button>
     </div>
@@ -313,7 +326,7 @@ function SwitchLook({ on }: { on: boolean }) {
       aria-hidden
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-        on ? "bg-violet-600" : "bg-[#858d9a] dark:bg-[#6b7280]",
+        on ? SWITCH_TRACK_ON : "bg-[#858d9a] dark:bg-[#6b7280]",
         "forced-colors:forced-color-adjust-none forced-colors:outline forced-colors:outline-[color:ButtonText]",
         on ? "forced-colors:bg-[color:Highlight]" : "forced-colors:bg-[color:Canvas]",
       )}
@@ -391,15 +404,17 @@ const TrashGlyph = () => (
 );
 
 /**
- * INVITER EN VEN BEFORE IT ARRIVES (`NavigationPending`): the page's title,
- * there at once, and under it nothing for a second, then the loader.
+ * INVITER EN VEN BEFORE IT ARRIVES (`NavigationPending`): the page's top as it
+ * will stand, there at once, and under it nothing for a second, then the loader.
  */
 export function InviterLoading() {
-  const tm = useT(m);
+  const { data: me } = useMe();
   return (
     <div className="max-w-[548px] mx-auto px-6 py-10 sm:py-16">
-      <PageHeader title={tm.title} />
-      <Loader />
+      <div className="flex flex-col gap-10">
+        <InviterTop canInvite={me?.can.invite} />
+        <Loader />
+      </div>
     </div>
   );
 }
