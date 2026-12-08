@@ -196,6 +196,10 @@ jobs:
           fi
           PROVENANCE="zeta_${VERSION}.intoto.jsonl"
           jq -c . "${{ steps.attest.outputs.bundle-path }}" > "$PROVENANCE"
+          # Transit-integrity checksums for mirrors and download verification.
+          # Authorship is proven by the APK signature itself (apksigner verify
+          # --print-certs must show the pinned cert), not by this file.
+          sha256sum "${ASSETS[@]}" "$PROVENANCE" > SHA256SUMS
           # What this build removed from the upstream app, from the same
           # assertion the build just ran - restated for the release page.
           {
@@ -221,7 +225,6 @@ jobs:
             echo
             echo "Build provenance: \`${PROVENANCE}\` - verify with: \`gh attestation verify zeta_${VERSION}.apk --repo $GITHUB_REPOSITORY\`"
           } > notes.md
-          sha256sum "${ASSETS[@]}" "$PROVENANCE" > SHA256SUMS
           gh release create "$TAG" \
             --title "unofficial-theta $TAG" \
             --notes-file notes.md \
