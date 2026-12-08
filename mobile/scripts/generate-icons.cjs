@@ -55,6 +55,10 @@ const out = "mobile/assets";
 const jobs = [
   // iOS: opaque, no transparency allowed.
   ["icon.png", svg(1024, 808, { bg: "#ffffff" }), { flatten: "#ffffff" }],
+  // The dock's home tab comes at its own pixel size (below); the flag keeps
+  // the loop from resizing it to 1024.
+  ["glyph.png", svg(26, 20), { exact: true }],
+  ["glyph@3x.png", svg(78, 60), { exact: true }],
   // Android adaptive: launchers mask to a shape (often a circle) inside a 66%
   // safe zone — keep the glyph inside 660/1024.
   ["android-icon-foreground.png", svg(1024, 560)],
@@ -66,7 +70,10 @@ const jobs = [
 
 (async () => {
   for (const [name, buf, opt] of jobs) {
-    let img = sharp(buf, { density: 144 }).resize(1024, 1024);
+    // density 144 doubles the SVG raster; the dock glyphs must land at their
+    // exact pixel size, so they take the default 72.
+    let img = sharp(buf, { density: opt && opt.exact ? 72 : 144 });
+    if (!(opt && opt.exact)) img = img.resize(1024, 1024);
     if (opt && opt.flatten) img = img.flatten({ background: opt.flatten }).removeAlpha();
     await img.png().toFile(path.join(out, name));
     const m = await sharp(path.join(out, name)).metadata();

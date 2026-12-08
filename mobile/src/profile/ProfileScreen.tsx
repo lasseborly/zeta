@@ -149,7 +149,7 @@ export function ProfileScreen({ id }: { id: number }) {
   // the system's alert box Android drew (Thea, 2026-10-08).
   const [more, setMore] = useState(false);
   // Support asks "which version?": the build's.
-  const version = `Theta ${Constants.expoConfig?.version ?? ""}`;
+  const version = `Zeta ${Constants.expoConfig?.version ?? ""}`;
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -316,7 +316,7 @@ export function ProfileScreen({ id }: { id: number }) {
         )}
         {/* THE WEB'S PHONE PROFILE: one card for the person — cover, picture
             (your own: Redigér beside it), name and (your own, unverified) the
-            MitID card — then, your own, Indstillinger, Om Theta
+            MitID card — then, your own, Indstillinger, Om Zeta
             and Log ud under it, full width. */}
         <View style={[styles.box, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
         <Header profile={profile} own={own} t={t} onEdit={own && !editing ? openEdit : undefined} />
