@@ -1,15 +1,16 @@
 name: Release (unofficial)
 
-# Builds a signed release APK of the Firebase/Sentry/EAS-free Theta and
-# publishes a GitHub release with it. This is an UNOFFICIAL build by
-# lasseborly: same app, minus the US Cloud Act services (Firebase push,
-# Sentry, EAS). Not built, signed or endorsed by the Theta project.
+# Builds a signed release APK of Zeta — the unofficial, Firebase/Sentry/EAS-
+# free build of the Theta app — and publishes a GitHub release with it. This
+# is an UNOFFICIAL build by lasseborly: the name, logo and signing key are
+# Zeta's/lasseborly's, NOT the Theta project's (its TRADEMARKS.md asks forks
+# to rebrand, so this one has). Based on Theta, not endorsed by it.
 #
 # Trigger: push a semver tag (git tag -a v1.0.0 -m ... && git push origin v1.0.0).
 # Alternatively dispatch manually with a `branch` input (e.g. release/1.0.0).
 # Requires repo secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS,
 # KEY_PASSWORD. The signing key belongs to lasseborly, NOT to the Theta
-# project — the pinned cert below IS the "this is the unofficial app" mark.
+# project — the pinned cert below IS the "this is Zeta, the unofficial app" mark.
 #
 # Provenance: the APK signature (pinned cert), an SLSA build-provenance
 # attestation produced by GitHub's own signer, and an SBOM of everything
@@ -124,6 +125,9 @@ jobs:
           EXPO_PUBLIC_THETA_URL: https://app.theta.dk
         run: cd mobile && npx expo prebuild -p android --no-install
 
+      - name: Re-apply the release signing patch (prebuild drops it)
+        run: cd mobile && node scripts/patch-release-signing.cjs
+
       - name: Decode keystore and write signing config
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -135,13 +139,13 @@ jobs:
             echo "::error::Missing KEYSTORE_BASE64 secret - refusing to ship an unsigned release"
             exit 1
           fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > mobile/android/app/unofficial-theta.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > mobile/keystore/zeta.keystore
           {
-            echo "storeFile=unofficial-theta.keystore"
+            echo "storeFile=zeta.keystore"
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
-          } > mobile/android/keystore.properties
+          } > mobile/keystore/keystore.properties
 
       - name: Build signed release APK
         # No SBOM task here (upstream theta carries no cycloneDX gradle
@@ -151,7 +155,7 @@ jobs:
 
       - name: Verify APK signature matches the unofficial key
         run: |
-          EXPECTED=b1b0150c045d28b2674dd129e33316d7c441a9466caaa1bef55ec195c86734ad
+          EXPECTED=7b5d3c03c484dbf501e803cd811e91ab1e6dafd38e6ff58a9b7f2c80b5e050e4
           # Pick the newest installed build-tools explicitly; a bare glob
           # expands to multiple paths and apksigner eats the second one as
           # a subcommand ("Unsupported command").
@@ -161,7 +165,7 @@ jobs:
             | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')
           if [ "$EXPECTED" != "$ACTUAL" ]; then
             echo "::error::APK signed with an unexpected key: $ACTUAL"
-            echo "::error::Expected the unofficial-theta key (b1b0150c...). If you rotated the key, update EXPECTED here AND the notes template below."
+            echo "::error::Expected the zeta key (b1b0150c...). If you rotated the key, update EXPECTED here AND the notes template below."
             exit 1
           fi
 
@@ -176,25 +180,25 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mv mobile/android/app/build/outputs/apk/release/app-release.apk \
-             "unofficial-theta_${VERSION}.apk"
+             "zeta_${VERSION}.apk"
           # Stable releases also get a stable filename so
-          # /releases/latest/download/unofficial-theta-latest.apk resolves.
+          # /releases/latest/download/zeta-latest.apk resolves.
           # Prereleases (rc/alpha/beta) must not carry it: "latest" means stable.
-          ASSETS=("unofficial-theta_${VERSION}.apk")
+          ASSETS=("zeta_${VERSION}.apk")
           PRERELEASE=()
           if [[ "$VERSION" == *-* ]]; then
             PRERELEASE=(--prerelease)
           else
-            cp "unofficial-theta_${VERSION}.apk" \
-               unofficial-theta-latest.apk
-            ASSETS+=(unofficial-theta-latest.apk)
+            cp "zeta_${VERSION}.apk" \
+               zeta-latest.apk
+            ASSETS+=(zeta-latest.apk)
           fi
-          PROVENANCE="unofficial-theta_${VERSION}.intoto.jsonl"
+          PROVENANCE="zeta_${VERSION}.intoto.jsonl"
           jq -c . "${{ steps.attest.outputs.bundle-path }}" > "$PROVENANCE"
           # What this build removed from the upstream app, from the same
           # assertion the build just ran - restated for the release page.
           {
-            echo "Unofficial Theta ${TAG} - an unofficial build by @lasseborly."
+            echo "Zeta ${TAG} (unofficial) - an unofficial build by @lasseborly."
             echo
             echo "**This APK is NOT built, signed or endorsed by the Theta project.**"
             echo "It is the same app with the third-party US Cloud Act services"
@@ -207,12 +211,12 @@ jobs:
             echo '```'
             cat SHA256SUMS
             echo "sha256:  $(head -1 SHA256SUMS | awk '{print $1}')"
-            echo "signer:  b1b0150c045d28b2674dd129e33316d7c441a9466caaa1bef55ec195c86734ad (SHA-256 of the unofficial cert, lasseborly's key)"
+            echo "signer:  7b5d3c03c484dbf501e803cd811e91ab1e6dafd38e6ff58a9b7f2c80b5e050e4 (SHA-256 of the unofficial cert, lasseborly's key)"
             echo '```'
             echo
-            echo "Verify signature: \`apksigner verify --print-certs unofficial-theta_${VERSION}.apk\`"
+            echo "Verify signature: \`apksigner verify --print-certs zeta_${VERSION}.apk\`"
             echo
-            echo "Build provenance: \`${PROVENANCE}\` - verify with: \`gh attestation verify unofficial-theta_${VERSION}.apk --repo $GITHUB_REPOSITORY\`"
+            echo "Build provenance: \`${PROVENANCE}\` - verify with: \`gh attestation verify zeta_${VERSION}.apk --repo $GITHUB_REPOSITORY\`"
           } > notes.md
           sha256sum "${ASSETS[@]}" "$PROVENANCE" > SHA256SUMS
           gh release create "$TAG" \

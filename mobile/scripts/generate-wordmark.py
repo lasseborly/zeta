@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-assets/wordmark@3x.png — "Theta" as the web's login sets it
+assets/wordmark@3x.png — "Zeta" in the same style as the web's login set Theta
 (next-app/app/login/page.tsx): Neureal at text-6xl (60px), tracking-tight,
 `from-indigo-500 via-purple-500 to-pink-500` across the text box.
 
@@ -21,10 +21,10 @@ SIZE = 60 * SCALE
 TRACK = -0.025 * SIZE
 STOPS = [(0.0, (0x63, 0x66, 0xF1)), (0.5, (0xA8, 0x55, 0xF7)), (1.0, (0xEC, 0x48, 0x99))]
 
-NEUREAL = "../next-app/public/fonts/neureal-regular.woff2"
-if not os.path.exists(NEUREAL):
-    sys.exit(f"{NEUREAL} is missing: Neureal is not in the public repo. Fetch it with "
-             "scripts/fetch-private-fonts.sh (needs THETA_FONTS_TOKEN) first.")
+# The unofficial build cannot embed Neureal (a licensed ECAL face, not ours
+# to ship) and its source is not even in the public repo. Inter SemiBold is
+# OFL and ships in the app anyway — the wordmark is drawn in that.
+NEUREAL = "assets/fonts/Inter-SemiBold.ttf"
 
 with tempfile.NamedTemporaryFile(suffix=".ttf") as ttf:
     t = TTFont(NEUREAL)
@@ -32,7 +32,7 @@ with tempfile.NamedTemporaryFile(suffix=".ttf") as ttf:
     t.save(ttf.name)
     font = ImageFont.truetype(ttf.name, SIZE)
 
-text = "Theta"
+text = "Zeta"
 widths = [font.getlength(c) for c in text]
 ascent, descent = font.getmetrics()
 height = ascent + descent

@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Theta",
-    "slug": "theta",
+    "name": "Zeta",
+    "slug": "zeta",
     "version": "1.0.14",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -9,7 +9,7 @@
     "ios": {
       "icon": "./assets/icon.icon",
       "supportsTablet": false,
-      "bundleIdentifier": "dk.theta.app",
+      "bundleIdentifier": "dk.zeta.app",
       "associatedDomains": [
         "applinks:app.theta.dk",
         "webcredentials:app.theta.dk"
@@ -37,7 +37,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "dk.theta.app",
+      "package": "dk.zeta.app",
+      "versionCode": 44,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -179,9 +180,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Theta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
-          "cameraPermission": "Theta bruger kameraet til videoopkald, og når du vil tage et billede og sende det i en besked.",
-          "microphonePermission": "Theta bruger mikrofonen til opkald, og når du indtaler feedback eller optager en video."
+          "photosPermission": "Zeta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
+          "cameraPermission": "Zeta bruger kameraet til videoopkald, og når du vil tage et billede og sende det i en besked.",
+          "microphonePermission": "Zeta bruger mikrofonen til opkald, og når du indtaler feedback eller optager en video."
         }
       ],
       [
@@ -195,7 +196,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "Theta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
+          "photosPermission": "Zeta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
           "savePhotosPermission": false,
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
@@ -207,7 +208,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Theta bruger mikrofonen til opkald, og når du indtaler feedback eller optager en video.",
+          "microphonePermission": "Zeta bruger mikrofonen til opkald, og når du indtaler feedback eller optager en video.",
           "enableBackgroundPlayback": false
         }
       ],
@@ -238,9 +239,9 @@
         "expo-calendar",
         {
           "writeOnlyAccess": true,
-          "writeOnlyCalendarPermission": "Theta føjer en begivenhed til din kalender, når du beder om det.",
-          "calendarPermission": "Theta føjer en begivenhed til din kalender, når du beder om det.",
-          "remindersPermission": "Theta bruger kun dine påmindelser, hvis du selv beder om det."
+          "writeOnlyCalendarPermission": "Zeta føjer en begivenhed til din kalender, når du beder om det.",
+          "calendarPermission": "Zeta føjer en begivenhed til din kalender, når du beder om det.",
+          "remindersPermission": "Zeta bruger kun dine påmindelser, hvis du selv beder om det."
         }
       ],
       [
@@ -260,7 +261,7 @@
       "./plugins/withNoAutofillHighlight.js",
       "./plugins/withAssetStatements.js"
     ],
-    "scheme": "theta",
+    "scheme": "zeta",
     "extra": {
       "thetaUrl": "https://app.theta.dk"
     },

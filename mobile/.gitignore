@@ -49,3 +49,4 @@ yarn-error.*
 # App Store screenshots (scripts/fetch-store-screenshots.sh)
 store-screenshots/
 mobile/modules/*/android/build/
+mobile/keystore/
