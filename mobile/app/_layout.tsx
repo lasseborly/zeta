@@ -1,5 +1,3 @@
-// First, so Sentry is running before any other module of ours is evaluated.
-import { wrapRoot } from "../src/sentry";
 // Before any animated view mounts (OSO-1518).
 import "../src/ui/settledStyles";
 
@@ -40,7 +38,7 @@ applyStoredAppearance();
 // Android's opening screen stays until the first screen is built (src/shell/splash.ts).
 holdSplash();
 
-export default wrapRoot(RootLayout);
+export default RootLayout;
 
 /**
  * Fixture mode speaks Danish unless the browser says otherwise: on the web

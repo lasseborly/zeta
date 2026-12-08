@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { useAuthMaybe } from "../auth/AuthProvider";
 import { isSignedOut, useApi, useBadgeFollows, useOnScreen } from "../dm/hooks";
-import { dismissReadNotifications } from "../push";
 import { allRead, idsOf, mergeHead, pageOf, setUnreadCount, stateOf, withoutRow, type Notification, type NotificationId, type NotificationPage, type NotificationPages } from "./rows";
 
 /**
@@ -118,7 +117,6 @@ export function useMarkNotification() {
       try {
         const res = read ? await api.markNotificationsRead({ ids }) : await api.markNotificationsUnread(ids);
         set(before + sign * res.data.results.filter((r) => r.status === "marked").length);
-        if (read) dismissReadNotifications(ids);
       } catch {
         set(before);
       }
@@ -138,35 +136,9 @@ export function useMarkAllNotificationsRead() {
   const refreshMe = useAuthMaybe()?.refreshMe;
   return useCallback(async () => {
     await qc.cancelQueries({ queryKey: notificationsKey });
-    const previous = bothLists(qc);
     eachList(qc, allRead);
-    try {
-      dismissReadNotifications(markedIds(await api.markNotificationsRead({ all: true })));
-    } catch {
-      putBack(qc, previous);
-    }
     refreshMe?.();
   }, [api, qc, refreshMe]);
-}
-
-/**
- * A tapped push (OSO-905): the ONE notification it carries (`data.notification_id`)
- * is read — not the rest of a collapsed row, whose other members the reader has
- * not been told about. Then the list and the badge are read again.
- */
-export function useMarkPushRead() {
-  const api = useApi();
-  const qc = useQueryClient();
-  const refreshMe = useAuthMaybe()?.refreshMe;
-  return useCallback(
-    // A bare number: the push payload is untyped JSON.
-    async (id: number) => {
-      await api.markNotificationsRead({ ids: [id as NotificationId] }).catch(() => {});
-      qc.invalidateQueries({ queryKey: notificationsKey });
-      refreshMe?.();
-    },
-    [api, qc, refreshMe],
-  );
 }
 
 /**
@@ -192,7 +164,6 @@ export function useMarkOpenedRead(target: Opened | null) {
     sent.current = key;
     api.markNotificationsRead(body).then(
       (res) => {
-        dismissReadNotifications(markedIds(res));
         qc.invalidateQueries({ queryKey: notificationsKey });
         refreshMe?.();
       },
@@ -203,10 +174,6 @@ export function useMarkOpenedRead(target: Opened | null) {
     );
   }, [postId, eventId, unread, api, qc, refreshMe]);
 }
-/** The rows a read moved, to take out of the shade (OSO-1325). */
-const markedIds = (res: { data: components["schemas"]["MarkNotificationsReadResult"] }) =>
-  res.data.results.filter((r) => r.status === "marked").map((r) => r.id);
-
 type Opened = Extract<components["schemas"]["MarkNotificationsReadBodyInput"], { postId: unknown } | { eventId: unknown }>;
 
 /**

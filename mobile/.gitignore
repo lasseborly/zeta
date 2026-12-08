@@ -40,9 +40,10 @@ yarn-error.*
 /ios
 /android
 
-# Service-account keys (Firebase/Google Cloud). Secrets: they live in EAS, never here.
+# Service-account keys (Google Cloud and the like). Secrets: never here.
 *firebase-adminsdk*.json
 *service-account*.json
 
 # App Store screenshots (scripts/fetch-store-screenshots.sh)
 store-screenshots/
+mobile/modules/*/android/build/

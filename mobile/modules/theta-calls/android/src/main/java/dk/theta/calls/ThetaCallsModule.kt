@@ -59,13 +59,14 @@ class ThetaCallsModule : Module() {
 
         // A15: ["calls"] from API 26. Sent with the push registration, so the server rings this build from now on.
         Function("callCapabilities") { Capabilities.forSdk(Build.VERSION.SDK_INT) }
+        Function("installerPackage") { installerPackage(appContext.reactContext?.applicationContext) }
 
         Function("currentCall") { CallCenter.currentCall() }
 
         // The last call that reached ACTIVE, if it ended less than 30 minutes ago; once (the feedback prompt).
         Function("takeEndedCall") { appContext.reactContext?.applicationContext?.let { CallCenter.takeEndedCall(it) } }
 
-        // No PushKit on Android (A3): the ring comes through FCM, so there is no VoIP token.
+        // No PushKit on Android (A3): the ring came through push, now removed; no VoIP token.
         Function("currentVoipToken") { null as Map<String, Any?>? }
 
         // F13 (A11): what keeps a ring from showing, and the system screen that fixes it.
@@ -77,7 +78,7 @@ class ThetaCallsModule : Module() {
 
         Constant("debugTools") { BuildConfig.DEBUG }
 
-        // Spike T3 (debug APKs): the process dies, and FCM still reaches it, unlike Force stop.
+        // Spike T3 (debug APKs): the process dies, and a push can still start it, unlike Force stop.
         Function("debugKill") {
             if (BuildConfig.DEBUG) Process.killProcess(Process.myPid())
         }
@@ -85,6 +86,22 @@ class ThetaCallsModule : Module() {
 
     private fun context(): Context =
         appContext.reactContext?.applicationContext ?: throw CodedException("noContext", "ThetaCalls: no context", null)
+
+    /** Who installed the app (OSO-1682): Google Play's update cannot replace the APK from theta.dk (another
+     *  signing key), so the feed's update card sends each phone back to where its app came from. Null when nobody says. */
+    @Suppress("DEPRECATION")
+    private fun installerPackage(ctx: Context?): String? =
+        ctx?.let { c ->
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    c.packageManager.getInstallSourceInfo(c.packageName).installingPackageName
+                } else {
+                    c.packageManager.getInstallerPackageName(c.packageName)
+                }
+            } catch (_: Exception) {
+                null
+            }
+        }
 
     /** Ids come from JS as doubles: exact for the 15-digit public ids. */
     private fun id(v: Any?): Long = (v as? Number)?.toLong() ?: throw CodedException("badArgument", "ThetaCalls: no id", null)

@@ -35,7 +35,7 @@ const RIGHT = EDGE - GLYPH_INSET;
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l));
 let covers = 0;
-/** A window covers the page; also asked before an update's reload (src/shell/OtaUpdates.tsx). */
+/** A window covers the page; also asked before an update's reload (the removed OTA-updates reload guard). */
 export const covered = () => covers > 0;
 
 /** While `on`, a window covers the page: the intro hides until it closes. */

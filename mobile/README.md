@@ -15,20 +15,9 @@ pnpm web                     # the native screens on fixture data, in a browser 
 `mobile/` is its own pnpm workspace with `nodeLinker: hoisted` (see
 `pnpm-workspace.yaml` here and at the root for why).
 
-**EAS** — project `@os-and-data-fmba/theta` (id in `app.json`), profiles in
-`eas.json`. The access token goes in `mobile/.env.eas.local` as
-`EXPO_TOKEN=…` (gitignored; not `.env`/`.env.local`, which Expo loads into
-Metro), and is loaded only for EAS commands:
-
-```sh
-set -a; . ./.env.eas.local; set +a
-npx eas-cli build --profile development --platform android
-```
-
-`requireCommit: true` in `eas.json` is load-bearing: without it EAS uploads
-the whole git root *including untracked files*, which on a working machine
-means local exports with personal data. With it, EAS builds from a shallow
-clone of the commit — commit before you build.
+**EAS was removed (2026-12-08).** The app builds locally: `npx expo prebuild -p android`
+then `cd android && ./gradlew assembleDebug`. iOS keeps its EAS credentials
+until its own removal.
 
 
 ## Before you write code
@@ -48,34 +37,17 @@ Nothing secret is in git. What a fresh checkout needs, and where it came from:
 
 | What | Where it goes | Where to get it |
 |---|---|---|
-| EAS access token | `mobile/.env.eas.local` as `EXPO_TOKEN=…` (gitignored, `chmod 600`) | expo.dev → account **os-and-data-fmba** → Access tokens (a robot token, role Developer) |
-| Firebase client config | `mobile/google-services.json` | committed — nothing to do |
-| FCM V1 service-account key | **not** in the repo; uploaded to EAS (Credentials → Android) | only needed again when rotating it (Firebase → Service accounts) |
-| Apple certificates, APNs key, provisioning | stored on EAS | nothing to do; a new test iPhone needs `eas device:create` + a new build |
+| Apple certificates, APNs key, provisioning | stored on EAS (still, for iOS) | a new test iPhone needs `eas device:create` + a new build |
 
 ```sh
 cd mobile && pnpm install
-set -a; . ./.env.eas.local; set +a
-npx eas-cli whoami                 # → os-and-data-fmba
-```
-
-**Builds** upload from disk, and EAS packs the whole git root: build only from
-a clean checkout (`requireCommit` enforces it), never from one with local
-untracked files. **Workflows** run from GitHub — the EAS project is connected
-to `osogdata/theta` with base directory `/mobile` — so always pass `--ref`:
-
-```sh
-npx eas-cli workflow:run .eas/workflows/e2e-ios.yml --ref feat/mobile-shell
-npx eas-cli workflow:view <run id> --json
 ```
 
 **Status (2026-09-24):** the app is on `main` (TestFlight). The native feed,
 post screen and group page (epic OSO-796, spec
 `theta-internal/plans/superpowers/specs/2026-09-24-native-feed.md`)
 are built on `feat/native-feed`; its navigation (OSO-797) is in, with the web
-standing in for the native screens until they land. iOS development builds
-install from the EAS build page; Android needs a build with the rotated FCM
-key in EAS.
+standing in for the native screens until they land.
 
 The iOS development build is "Theta dev" (`dk.theta.app.dev`, see
 `app.config.js`), so it sits next to the App Store app. Point it at a dev
@@ -181,11 +153,10 @@ Crude on purpose. Each step is shippable on its own.
    make fixed-bottom UI (chat composer, toasts, FeedbackButton, InstallPrompt,
    PushPrompt) sit above `var(--native-dock-space, 0px)`; don't offer PWA
    install or web push inside the app.
-3. **Push notifications.** App side written (see above); the backend already
-   had it. Left: credentials — Firebase project + `google-services.json`
-   (then `android.googleServicesFile` in `app.json`) and the FCM V1 key in
-   EAS; the APNs key, which EAS creates on the first interactive iOS build —
-   and a real send to a development build.
+3. **Push notifications.** REMOVED (2026-12-08): the Firebase-free build has
+   no push — `expo-notifications`, `modules/theta-notify` and the
+   `google-services.json` files are gone. Notifications live in the bell
+   in-app only. A sovereign replacement (self-hosted) is a separate task.
 4. **Uploads and media.** Check that `<input type=file>` (photos, video to
    Bunny over TUS) and audio recording work in both WebViews; add the camera /
    photo-library / microphone permission strings to `app.json`.
@@ -193,8 +164,8 @@ Crude on purpose. Each step is shippable on its own.
    the WebView (the host list in `src/config.ts` is a guess until then). If
    Idura refuses embedded WebViews, move login to `expo-web-browser`'s auth
    session and hand the session back.
-6. **Store builds.** Development build via EAS (`eas build --profile
-   development`), real icon and splash from the Theta assets, bundle id
+6. **Store builds.** Local builds (`expo prebuild` + Gradle / Xcode; EAS is
+   gone), real icon and splash from the Theta assets, bundle id
    `dk.theta.app`, TestFlight + Play internal testing.
 
 Not in v1: native screens other than the dock, offline, native navigation

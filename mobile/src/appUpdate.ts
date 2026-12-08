@@ -34,7 +34,7 @@ export type UpdateStore = "appStore" | "googlePlay" | "apk";
  * Where the update is, the first as the button and a second as the small link
  * under it. Android's Play install and the APK from theta.dk are signed with
  * different keys and cannot update each other, so each goes back where it came
- * from: `installer` is ThetaNotify's `installerPackage()`, `undefined` on a
+ * from: `installer` is ThetaCalls' `installerPackage()`, `undefined` on a
  * build from before it (1.0.13 and older), which cannot tell and offers both.
  */
 export function updateStores(os: "ios" | "android", installer: string | null | undefined): UpdateStore[] {

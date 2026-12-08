@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query";
-import * as Notifications from "expo-notifications";
 import { useRouter, useSegments } from "expo-router";
 import { NavigationRouteContext } from "expo-router/react-navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -12,8 +11,6 @@ import { dockSpace as dockSpaceFor } from "../Dock";
 import { DOCKLESS_SCREENS } from "../tabs";
 import { conversationsKey } from "../dm/hooks";
 import { useLiveGroupCounts } from "../groups/hooks";
-import { useMarkPushRead } from "../notifications/hooks";
-import { tappedPath } from "../push";
 import { useMitidFlow } from "../settings/mitid";
 import { gateBlocks } from "../verification/gate";
 import "../verification/quietAlerts";
@@ -22,7 +19,6 @@ import type { TabWebViewHandle } from "../TabWebView";
 import { useIncomingShares } from "../share/incoming";
 import { CallFeedbackSheet } from "../experiments/calls/CallFeedbackSheet";
 import { minimiseCall, useCallsBridge } from "../experiments/calls/useCallsBridge";
-import { noteOutsideOpen, OtaUpdates, UPDATES_ON } from "./OtaUpdates";
 import {
   beskederStackRoute,
   heldLink,
@@ -149,6 +145,7 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
   const loggingOut = useRef(false);
   const tokenRef = useRef(token);
   tokenRef.current = token;
+  const signedIn = token !== null;
 
   // The stack tab in front: `["(tabs)", "(feed)", "opslag", "[id]"]` → "feed";
   // undefined in Beskeder. Under a root modal (the post composer, app/skriv.tsx)
@@ -262,7 +259,7 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
     [open],
   );
   const openWeb = useCallback((path: string) => (minimiseCall(), open(path, undefined, true)), [open]);
-  const openOutside = useCallback((path: string) => (minimiseCall(), noteOutsideOpen(), open(path, undefined, false, true)), [open]);
+  const openOutside = useCallback((path: string) => (minimiseCall(), open(path, undefined, false, true)), [open]);
   // The thread of a call answered outside the app opens UNDER the full-screen call: no minimise.
   const openUnderCall = useCallback((path: string) => open(path, undefined, false), [open]);
   const mitid = useMitidFlow(me, openWeb, openPath);
@@ -296,31 +293,6 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
     };
   }, [openOutside]);
 
-  // A tapped notification — including the one that launched the app — opens on
-  // the Notifikationer stack, over the list the reader would have found it in;
-  // a conversation opens in Beskeder. Handled once: cleared, or the next sign-in
-  // would open the launch notification again. (Keyed on `signedIn`, not `me`:
-  // every /me poll is a new `me`, and each one used to re-open it.)
-  // The tapped notification is read, as a tap on its bell row (OSO-905).
-  const signedIn = token !== null;
-  const markPushRead = useMarkPushRead();
-  useEffect(() => {
-    if (!signedIn) return;
-    const onTap = (r: Notifications.NotificationResponse) => {
-      noteOutsideOpen();
-      Notifications.clearLastNotificationResponse();
-      const id = r.notification.request.content.data?.notification_id;
-      if (typeof id === "number") markPushRead(id);
-      const path = tappedPath(r);
-      if (path) open(path, "notifikationer", false);
-    };
-    Notifications.getLastNotificationResponseAsync()
-      .then((r) => r && onTap(r))
-      .catch(() => {});
-    const sub = Notifications.addNotificationResponseReceivedListener(onTap);
-    return () => sub.remove();
-  }, [signedIn, open, markPushRead]);
-
   // The inbox reads again whenever /me's unread counts GROW (OSO-986): its own
   // poll waits out an interval, and the dock's badge said "1" for seconds over
   // an inbox without the row. `unreadMessageCount` grows with every message,
@@ -340,17 +312,6 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
 
   // Mine grupper's counts follow /me's poll and the app coming to the front.
   useLiveGroupCounts(me?.groupActivity, signedIn);
-
-  // The app icon's badge: everything unread, the same total the web's setAppBadge shows.
-  // Set on EVERY /me answer, not only when the total changes (OSO-887): a push
-  // sets the badge behind the app's back (push.ts), so an unchanged total can
-  // still be a stale icon. Coming to the front refreshes /me (AuthProvider),
-  // and that answer puts the icon right.
-  useEffect(() => {
-    if (!me || !token) return;
-    const total = me.badges.unreadNotificationCount + me.badges.unreadConversationCount;
-    Notifications.setBadgeCountAsync(total).catch(() => {});
-  }, [me, token]);
 
   /**
    * Whether a path this WebView went to (or a link in it asked for) is the
@@ -459,8 +420,6 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
       <VerificationSheet />
       {/* After a call that connected: "Hvordan var opkaldet?" (calls telemetry). Nothing without the native module. */}
       {signedIn && <CallFeedbackSheet />}
-      {/* EAS Updates while the app stays alive (OSO-1683). */}
-      {UPDATES_ON && signedIn && <OtaUpdates mitidBusy={mitid.busy} />}
     </ShellContext.Provider>
   );
 }

@@ -1,14 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Application from "expo-application";
 import { Image } from "expo-image";
-import * as Updates from "expo-updates";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 
 import { isLetterAvatarUrl } from "../../../next-app/lib/avatar";
 import { APK_URL, APP_STORE_URL, PLAY_STORE_URL } from "../../../next-app/lib/getTheApp";
 import { welcomedByPosts } from "../../../next-app/lib/welcomePosts";
-import ThetaNotify from "../../modules/theta-notify";
+import ThetaCalls from "../../modules/theta-calls";
 import { updateDue, updateStores, type UpdateDismissal, type UpdateStore } from "../appUpdate";
 import { readStored, writeStored } from "../cache";
 import { FEED_PROMPTS_KEY as KEY } from "../cachePolicy";
@@ -254,7 +253,7 @@ const UPDATE_DISMISSED = "app-update-dismissed";
 const STORE_URL: Record<UpdateStore, string> = { appStore: APP_STORE_URL, googlePlay: PLAY_STORE_URL, apk: APK_URL };
 /** Who installed the app: a PackageManager call, so asked once per process, not on every render of the feed. */
 let installer: { name: string | null | undefined } | null = null;
-const installerPackage = () => (installer ??= { name: ThetaNotify?.installerPackage?.() }).name;
+const installerPackage = () => (installer ??= { name: ThetaCalls?.installerPackage?.() }).name;
 
 /**
  * "Der er en ny version af Theta" (OSO-1682): the newest version in this
@@ -265,7 +264,8 @@ const installerPackage = () => (installer ??= { name: ThetaNotify?.installerPack
 export function useAppUpdate(): { stores: UpdateStore[]; dismiss: () => void } | null {
   const api = useApi();
   const os = Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : null;
-  const asks = !!os && Updates.channel === "production";
+  // The APK and the store builds ask; a dev build (a different package) does not.
+  const asks = !!os && (Application.applicationId ?? "").endsWith("dk.theta.app");
   // Under the prompts' key, so the cold-start snapshot keeps it and the card does not push the cached feed down,
   // and read again when the feed comes back in front once it is ten minutes old (`useFeedPrompts`), so a
   // warm process sees a version set after it started. A server from before `latestApp` has none: no card.

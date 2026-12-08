@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from "expo";
 
 /**
- * Calls (OSO-1657): CallKit, PushKit and LiveKit on iOS; FCM, a foreground
+ * Calls (OSO-1657): CallKit, PushKit and LiveKit on iOS; on Android a foreground
  * service and LiveKit on Android (OSO-1658), the same surface (A3). The native side keeps its own copy of the session
  * (R1) so a VoIP push can answer on a locked phone.
  *
@@ -40,6 +40,8 @@ type ThetaCallsModule = {
   /** The app navigated while the call is full screen: it shrinks to its floating window (spec §6.7). No-op otherwise. */
   minimise(): Promise<void>;
   callCapabilities(): string[]; // ["calls"]
+  /** Android only, builds from the push removal on (1.0.14+ without Firebase): the installer's package. */
+  installerPackage?(): string | null;
   currentCall(): CallStateEvent | null; // what is live now (JS reloads, OTA)
   currentVoipToken(): VoipTokenEvent | null; // a token that came before any listener
   // Android only (A3, A11); absent on iOS and on builds from before them.
@@ -49,7 +51,7 @@ type ThetaCallsModule = {
   openCallSettings?(what: "notifications" | "channel" | "fullScreenIntent"): void;
   /** true only in a debug APK: the spike's tools (android-lockscreen-spike §5). */
   debugTools?: boolean;
-  /** Debug APKs: kills this process (not Force stop, so FCM still reaches it: spike T3). */
+  /** Debug APKs: kills this process (not Force stop, so a push could still start it: spike T3). */
   debugKill?(): void;
   /**
    * The last call that reached ACTIVE, if it ended under 30 minutes ago, and forgets it: asked once, answered

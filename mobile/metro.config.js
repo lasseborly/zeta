@@ -1,10 +1,9 @@
 // Learn more https://docs.expo.dev/guides/customizing-metro
 const fs = require("fs");
 const path = require("path");
-const { getSentryExpoConfig } = require("@sentry/react-native/metro");
+const { getDefaultConfig } = require("expo/metro-config");
 
-// Expo's default config plus the debug ids that tie a bundle to its source map in Sentry.
-const config = getSentryExpoConfig(__dirname);
+const config = getDefaultConfig(__dirname);
 
 /**
  * ONE SOURCE, NOT A COPY. The emoji catalog and its Danish search

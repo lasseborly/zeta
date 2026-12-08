@@ -19,7 +19,6 @@ import dk.theta.calls.core.CallApi
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallLog
 import dk.theta.calls.core.CallMachine
-import dk.theta.calls.core.CallPush
 import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Directory
@@ -30,8 +29,6 @@ import dk.theta.calls.core.Media
 import dk.theta.calls.core.Outcome
 import dk.theta.calls.core.Recovery
 import dk.theta.calls.core.Request
-import dk.theta.calls.core.RingDecision
-import dk.theta.calls.core.RingPayload
 import dk.theta.calls.core.callStateMap
 import dk.theta.calls.ui.CallActivity
 import java.lang.ref.WeakReference
@@ -48,8 +45,7 @@ class PermissionRequest(val device: Device, val strings: CallStrings, val owner:
 class CallRefusal(val code: String) : Exception(code)
 
 /**
- * The hub, process-wide and main-thread only: ring and cancel pushes (from theta-notify through
- * CallPushReceiver, in every app state, before React loads), the notification actions, the one live
+ * The hub, process-wide and main-thread only: the notification actions, the one live
  * `CallController`, the call screen, and what JS reads and hears of the call (thread-safe).
  */
 object CallCenter {
@@ -81,59 +77,6 @@ object CallCenter {
                 controller?.handle(Event.AppActive(false))
             }
         })
-    }
-
-    // Pushes
-
-    /**
-     * A `call_ring` or `call_cancel` push. [done] ends the receiver's `goAsync`: after the ring is posted (its
-     * avatar fetched first, A20) or at once when nothing rings.
-     */
-    fun onPush(ctx: Context, body: String, done: () -> Unit) {
-        observeApp()
-        RingPayload.cancelId(body)?.let { id ->
-            // Only the ring: the phone that answered gets the cancel too, and its call goes on. Also when this
-            // process no longer has the ring (killed and started again for this push): it would ring on.
-            CallNotifications.cancelRing(ctx, id)
-            controller?.takeIf { it.machine.state.callId == id }?.ringCancelled()
-            return done()
-        }
-        controller?.endIfRingExpired()
-        val session = SessionStore.session(ctx)
-        val busy = controller?.machine?.blocksRing ?: false
-        val d = RingPayload.decide(body, System.currentTimeMillis(), session != null, busy)
-        val notifications = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
-        val channel = CallNotifications.callsChannelEnabled(ctx)
-        if (session == null || !CallPush.shouldPost(notifications, channel, d)) {
-            // Ids and kinds only: never names or tokens.
-            val why = when (d) {
-                is RingDecision.Ignore -> d.why.name
-                is RingDecision.Ring -> "call ${d.p.callId}: notifications=$notifications channel=$channel"
-            }
-            Log.i(TAG, "ring not shown: $why")
-            return done()
-        }
-        val p = (d as RingDecision.Ring).p
-        // R8: an idle lobby, a dial at its permission check (D6), or a call's end or busy hold, is not a call: it
-        // closes for the ring.
-        sheet = null
-        controller?.let { idle ->
-            idle.handle(Event.HangUpTapped)
-            idle.discard()
-        }
-        val strings = CallResources.strings(ctx, session.locale)
-        // A12: the first ring of a cold process makes the channels too.
-        CallNotifications.ensureChannels(ctx, strings)
-        val c = CallController(ctx.applicationContext, CallMachine.incoming(p), session, p.displayName)
-        controller = c
-        c.log.add("push:ring")
-        val path = if (p.isGroup) p.group?.avatar else p.caller.avatar
-        val url = path?.takeIf { it.isNotEmpty() }?.let { Directory.avatarUrl(it, session.apiBase) }
-        AvatarLoader.load(url, CallConstants.AVATAR_FETCH_CAP_MS) { avatar ->
-            // A cancel push during the fetch: nothing was posted, nothing rings.
-            if (c.cancelled) c.discard() else if (controller === c && !c.closed) c.ring(p, avatar)
-            done()
-        }
     }
 
     // Notification actions

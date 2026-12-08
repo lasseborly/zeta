@@ -8,8 +8,7 @@
  *
  * How: rsyncs mobile/ (node_modules hardlinked, copied again after every
  * `pnpm install`) into a disposable copy at ~/.cache/theta-android-gate/work, runs `expo prebuild --platform android`
- * there and `gradlew :theta-calls:compileDebugKotlin :theta-notify:compileDebugKotlin`
- * (theta-notify hands call pushes to theta-calls, A6) in the
+ * there and `gradlew :theta-calls:compileDebugKotlin` in the
  * reactnativecommunity/react-native-android image (pinned by digest). The SDK (platform 36 +
  * build-tools, minSdk 24 / compileSdk 36 as the app) lives in
  * ~/.cache/theta-android-sdk, gradle's home in ~/.cache/theta-calls-gradle-android.
@@ -110,9 +109,9 @@ run("npx", ["expo", "prebuild", "--platform", "android", "--no-install", "--clea
   stdio: ["ignore", "ignore", "inherit"],
 });
 
-// 4. Compile the module's Kotlin, and theta-notify's (it hands call pushes over by name, A6).
+// 4. Compile the module's Kotlin.
 const r = docker([], [
-  "./gradlew", ":theta-calls:compileDebugKotlin", ":theta-notify:compileDebugKotlin", "--no-daemon", "--console=plain", "--warning-mode=none",
+  "./gradlew", ":theta-calls:compileDebugKotlin", "--no-daemon", "--console=plain", "--warning-mode=none",
   "-PreactNativeArchitectures=arm64-v8a",
 ], true);
 if (r.error) {
@@ -128,7 +127,7 @@ if (changed.length) {
 const out = `${r.stdout}${r.stderr}`;
 if (r.status === 0) {
   console.log(out.split("\n").slice(-12).join("\n"));
-  console.log("theta-calls and theta-notify Android Kotlin compile");
+  console.log("theta-calls Android Kotlin compile");
 } else {
   const lines = out.split("\n");
   const errs = lines.filter((l) => /^e: |error:|FAILED|What went wrong|Could not|Unresolved|Duplicate class/.test(l));

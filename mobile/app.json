@@ -26,7 +26,8 @@
         ]
       },
       "entitlements": {
-        "com.apple.developer.usernotifications.communication": true
+        "com.apple.developer.usernotifications.communication": true,
+        "aps-environment": "development"
       }
     },
     "android": {
@@ -124,7 +125,6 @@
           ]
         }
       ],
-      "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
@@ -145,14 +145,6 @@
     },
     "plugins": [
       "expo-image",
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/notification-icon.png",
-          "color": "#4f46e5",
-          "defaultChannel": "default"
-        }
-      ],
       [
         "expo-font",
         {
@@ -213,14 +205,6 @@
       ],
       "expo-video",
       [
-        "@sentry/react-native",
-        {
-          "organization": "os-data-fmba",
-          "project": "theta-mobile",
-          "url": "https://de.sentry.io/"
-        }
-      ],
-      [
         "expo-audio",
         {
           "microphonePermission": "Theta bruger mikrofonen til opkald, og når du indtaler feedback eller optager en video.",
@@ -272,26 +256,14 @@
         }
       ],
       "@bacons/apple-targets",
-      "./modules/theta-notify/app.plugin.js",
       "./modules/theta-calls/app.plugin.js",
       "./plugins/withNoAutofillHighlight.js",
       "./plugins/withAssetStatements.js"
     ],
     "scheme": "theta",
     "extra": {
-      "thetaUrl": "https://app.theta.dk",
-      "eas": {
-        "projectId": "868fad15-418b-4951-9c54-5c186a5467d7"
-      }
+      "thetaUrl": "https://app.theta.dk"
     },
-    "owner": "os-and-data-fmba",
-    "runtimeVersion": {
-      "policy": "fingerprint"
-    },
-    "updates": {
-      "url": "https://u.expo.dev/868fad15-418b-4951-9c54-5c186a5467d7",
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
-    }
+    "owner": "os-and-data-fmba"
   }
 }

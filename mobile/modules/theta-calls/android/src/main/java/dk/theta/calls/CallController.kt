@@ -100,16 +100,12 @@ class CallController(
     private val locks = Locks(ctx)
     private val sampler = StatsSampler()
 
-    // Telemetry: the log, the stats and the failure report (codes only, never names, tokens or addresses)
+    // Telemetry: the log and the stats (codes only, never names, tokens or addresses)
 
     /** Entries ever added: a flush sends again only when the log has grown. */
     private var logged = 0
-    /** This call's log; each entry is a Sentry breadcrumb too. */
     val log = CallLog(System::currentTimeMillis).also {
-        it.listener = { e ->
-            logged++
-            SentryBoot.breadcrumb(e)
-        }
+        it.listener = { _ -> logged++ }
     }
     private var loggedPhase: Phase? = null
     private var loggedMic: Boolean? = null
@@ -120,8 +116,6 @@ class CallController(
     private var hungUp = false
     /** The stats' `endCause`, from the OS end the machine reported. */
     private var endCause: String? = null
-    /** Why the call failed, for its one Sentry event; sent with the stats. */
-    private var failure: String? = null
     /** The call id and log size the stats last went out with. */
     private var flushed: Pair<Long, Int>? = null
     /** The call reached ACTIVE: its end is a `callEnded` (the feedback prompt). */
@@ -248,8 +242,6 @@ class CallController(
     private var powerButton: BroadcastReceiver? = null
 
     init {
-        // A process that dies from here until close is reported at the next start (ExitReasons).
-        ExitReasons.callStarted(ctx)
         // A push wakes the app in the background: a remote end there closes at once, without a hold.
         handle(Event.AppActive(CallCenter.appResumed))
         if (DebugLine.enabled) main.postDelayed(debugTick, 2_000)
@@ -287,10 +279,10 @@ class CallController(
                 if (p != Phase.ENDING && p != Phase.ENDED) hungUp = true
             }
             is Event.PermissionResult -> logPermission(if (e.device == Device.MICROPHONE) "mic" else "camera", e.granted)
-            // A lost room (or a connect that failed) while the call was on its way or live: its Sentry event.
-            is Event.Disconnected -> if (!e.byUser && failure == null && machine.state.phase.let {
+            // A lost room (or a connect that failed) while the call was on its way or live: its end cause lands in the stats.
+            is Event.Disconnected -> if (!e.byUser && machine.state.phase.let {
                     it == Phase.CONNECTING || it == Phase.RINGING || it == Phase.ACTIVE || it == Phase.RECONNECTING
-                }) failure = "room_disconnected"
+                }) log.add("room:disconnected")
             is Event.AppActive -> if (loggedApp != e.active) {
                 loggedApp = e.active
                 log.add(if (e.active) "app:foreground" else "app:background")
@@ -329,7 +321,7 @@ class CallController(
     fun pipChanged(inPip: Boolean) = log.add(if (inPip) "pip:enter" else "pip:exit")
 
     /**
-     * The stats (with the log and the end cause) and, for a failed call, its one Sentry event. At the OS end, before
+     * The stats (with the log and the end cause). At the OS end, before
      * the service goes (it waits for the request, A22), when the log grew since the last ones (the server keeps the
      * last); at the close and back in a group's lobby only for a call that sent none yet (a refused ring, a lobby's
      * failed start). Every call with an id sends them, also one that never reached ACTIVE (Review Focus 2).
@@ -343,8 +335,6 @@ class CallController(
             val stats = summary.copy(endCause = endCause, log = log.entries)
             CallCenter.finalRequest(api.request(Endpoint.Stats(id, stats)), "stats", log)
         }
-        failure?.let { SentryBoot.callFailed(it, id, log) }
-        failure = null
         endCause = null
         hungUp = false
     }
@@ -1144,7 +1134,7 @@ class CallController(
                 val cause = if (hungUp) CallStats.HUNG_UP else r.cause.wire
                 endCause = cause
                 log.add("end:$cause")
-                if (r.cause == EndCause.FAILED && failure == null) failure = "failed"
+                if (r.cause == EndCause.FAILED) log.add("end:failed")
                 flush(again = true)
                 stopRinging()
                 endService()
@@ -1230,7 +1220,6 @@ class CallController(
         stopRinging()
         // Before the service goes: it waits for the stats like any final request (A22).
         flush(again = false)
-        ExitReasons.callEnded(ctx)
         endService()
         CallCenter.finishScreen()
         CallCenter.controllerDidClose(this)

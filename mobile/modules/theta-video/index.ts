@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { requireOptionalNativeModule } from "expo";
 
 /**
@@ -60,7 +59,7 @@ export async function toSdrIfHdr(uri: string, onProgress?: (fraction: number) =>
     if (signal?.aborted) throw e;
     // The HDR original goes instead — the bug this module exists for — so
     // count how often (backgrounded mid-export is the likely cause).
-    Sentry.captureMessage(`[video] HDR to SDR failed: ${message(e)}`, "warning");
+    // The conversion failed; the original uploads, as without the module.
     return null;
   }
 }
@@ -76,7 +75,7 @@ export async function copyFromLibrary(assetId: string, onProgress?: (fraction: n
   try {
     return await run(native, (id) => native.copyFromLibrary!(assetId, id), onProgress, signal);
   } catch (e) {
-    if (!signal?.aborted) Sentry.captureMessage(`[video] library copy failed: ${message(e)}`, "warning");
+    // A failed library copy; the original uploads, as without the module.
     throw e;
   }
 }

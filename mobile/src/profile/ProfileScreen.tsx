@@ -4,7 +4,6 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import * as Updates from "expo-updates";
 import { router, useFocusEffect, useLocalSearchParams, useNavigation, useScrollToTop } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -149,10 +148,8 @@ export function ProfileScreen({ id }: { id: number }) {
   // Someone else's "…": the app's own bottom drawer, as everywhere else — not
   // the system's alert box Android drew (Thea, 2026-10-08).
   const [more, setMore] = useState(false);
-  // Support asks "which version?": the build's, and the update it runs, if any.
-  const version = [`Theta ${Constants.expoConfig?.version ?? ""}`, Updates.updateId ? ts.update(Updates.updateId.slice(0, 8)) : null]
-    .filter(Boolean)
-    .join(" · ");
+  // Support asks "which version?": the build's.
+  const version = `Theta ${Constants.expoConfig?.version ?? ""}`;
 
   useLayoutEffect(() => {
     navigation.setOptions({

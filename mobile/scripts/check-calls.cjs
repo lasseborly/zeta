@@ -219,29 +219,6 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.strictEqual(plugin.addPodSources(once), once);
   assert.ok(once.endsWith(src));
 });
-test("sentryDsn reads sentry-dsn.json, and is null without it or in the fixtures build", () => {
-  const file = () => ({ dsn: "https://k@o1.ingest.example.test/2" });
-  assert.strictEqual(plugin.sentryDsn({}, file), "https://k@o1.ingest.example.test/2");
-  assert.strictEqual(plugin.sentryDsn({ EXPO_PUBLIC_DM_FIXTURES: "1" }, file), null);
-  assert.strictEqual(plugin.sentryDsn({}, () => { throw new Error("Cannot find module"); }), null);
-  assert.strictEqual(plugin.sentryDsn({}, () => ({})), null);
-});
-test("addSentryDsnMeta writes the DSN meta-data once, and removes it without a DSN", () => {
-  const m = { manifest: { application: [{ "meta-data": [{ $: { "android:name": "other", "android:value": "x" } }] }] } };
-  const once = plugin.addSentryDsnMeta(plugin.addSentryDsnMeta(m, "https://k@o1.ingest.example.test/2"), "https://k@o1.ingest.example.test/2");
-  const metas = once.manifest.application[0]["meta-data"];
-  assert.strictEqual(metas.filter((e) => e.$["android:name"] === plugin.SENTRY_DSN_META).length, 1);
-  assert.strictEqual(metas.length, 2);
-  const none = plugin.addSentryDsnMeta(once, null).manifest.application[0]["meta-data"];
-  assert.deepStrictEqual(none.map((e) => e.$["android:name"]), ["other"]);
-});
-
-test("addSentryDsnPlist writes ThetaCallsSentryDSN, and removes it without a DSN", () => {
-  const plist = plugin.addSentryDsnPlist({ Other: 1 }, "https://k@o1.ingest.example.test/2");
-  assert.deepStrictEqual(plist, { Other: 1, ThetaCallsSentryDSN: "https://k@o1.ingest.example.test/2" });
-  assert.deepStrictEqual(plugin.addSentryDsnPlist(plist, null), { Other: 1 });
-});
-
 const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
 const permManifest = (...names) => ({ manifest: { "uses-permission": names.map((n) => ({ $: { "android:name": n } })) } });
 test("addCallPermissions adds the call permissions once and keeps the app's", () => {
@@ -358,8 +335,8 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
   }
 });
 
-// The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (Android's own
-// rules), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
+// The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (push rules, removed
+// with push), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
 // A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
 const PORTED = [
   "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",

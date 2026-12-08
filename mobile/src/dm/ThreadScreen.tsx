@@ -22,7 +22,6 @@ import { ChatScroll, StickyComposer, useKeyboardLift, useRideKeyboard } from "./
 import { MORE_BUTTON, MORE_SLOT, MessageBubble, bubbleCorners, type BubbleRect } from "./MessageBubble";
 import { MessageMenu, type MenuAction, type MessageMenuProps } from "./MessageMenu";
 import { useShell } from "../shell/Shell";
-import { dismissConversationNotifications } from "../push";
 import type { BarFrame, Pill } from "../post/Reactions";
 import { useReaction } from "../post/hooks";
 import { postShareUrl } from "../post/PostCard";
@@ -223,12 +222,6 @@ export function ThreadScreen({
     // The dock's badge is /me's: read it once the server has the mark (OSO-1441).
     api.markRead(id, newest.id).then(() => refreshMe?.(), () => {});
   }, [onScreen, newest?.id, thread.hasNewer, conversation?.lastReadMessageId, conversation?.unreadCount, conversation?.hasUnseenActivity, conversation?.can.markRead, id, api, patchConversation, refreshMe]);
-
-  // In front, the thread is read: its notifications leave the shade and
-  // Notification Center (OSO-951) — on opening it, and on coming back to it.
-  useEffect(() => {
-    if (onScreen) dismissConversationNotifications(id);
-  }, [onScreen, id]);
 
   // New messages from others while scrolled up count toward the ↓ button.
   // Not the newer messages loaded on the way down from a found message: they were always there.

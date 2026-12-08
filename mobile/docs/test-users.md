@@ -1,9 +1,10 @@
 # Test users (OSO-781)
 
 The app reaches test users through **TestFlight internal testing** (iOS) and
-**Google Play internal testing** (Android). Both builds come from the
-`production` profile in `eas.json` and point at app.theta.dk, so testers use
-their real accounts. Internal tracks need no store review; the public release
+**Google Play internal testing** (Android). Both builds point at app.theta.dk, so testers use their real accounts.
+NOTE (2026-12-08): EAS was removed from the repo; these store builds need a
+local Gradle/Xcode build until the release flow is reworked (sovereign
+builds). The store tracks themselves are unaffected. Internal tracks need no store review; the public release
 waits for account deletion in the app (OSO-782, App Store rule 5.1.1(v)).
 
 ## One-time setup

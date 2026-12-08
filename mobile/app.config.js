@@ -1,18 +1,12 @@
 /**
- * app.json, and two variants that eas.json picks with APP_VARIANT:
+ * app.json, and two variants picked with APP_VARIANT:
  *
  * - `dev`, a dev box's own build, for the box named by THETA_DEV_URL (e.g.
- *   https://dev-yourname.theta.dk; kept out of the repo, set it in your shell
- *   or in EAS's `preview` environment): "Theta dev" on a green icon (the
- *   brand's Wicked Matrix Light) instead of white, so it is told apart from
- *   the real app on a home screen — and on Android under a package of its own,
- *   `dk.theta.app.dev`, so it installs NEXT TO the Play Store app instead of
- *   replacing it. Push needs that package in Firebase too: its config is
- *   `google-services.dev.json`, and while that file is missing the build
- *   leaves Firebase out (no push in the dev app; everything else works). It
- *   names its update channel itself, so a plain local build (`expo prebuild`
- *   + Gradle, no EAS build credits) still receives `eas update --channel
- *   dev`.
+ *   https://dev-yourname.theta.dk; kept out of the repo, set it in your shell):
+ *   "Theta dev" on a green icon (the brand's Wicked Matrix Light) instead of
+ *   white, so it is told apart from the real app on a home screen — and on
+ *   Android under a package of its own, `dk.theta.app.dev`, so it installs
+ *   NEXT TO the Play Store app instead of replacing it.
  * - `development`, the dev-client build: "Theta dev" under a bundle id of its
  *   own on iOS, so it installs next to the App Store app instead of replacing
  *   it, with the icon inverted (assets/icon-dev.icon: white θ on black, black
@@ -24,9 +18,8 @@
  *   `theta` stays first, so MitID's return link and the app's own links are
  *   unchanged.
  *
- * Unset (every other build, and `eas update` for them), this returns app.json
- * untouched, so their native fingerprint does not change. An update for a
- * variant's build must set its APP_VARIANT too (docs/test-users.md).
+ * Unset (every other build), this returns app.json
+ * untouched, so their native fingerprint does not change.
  */
 module.exports = ({ config }) => withoutMissingFonts(variant(config));
 
@@ -55,21 +48,17 @@ function variant(config) {
     const devUrl = (process.env.THETA_DEV_URL ?? "").replace(/\/$/, "");
     if (!/^https:\/\/[^/]+$/.test(devUrl)) {
       throw new Error(
-        "APP_VARIANT=dev needs THETA_DEV_URL, the dev box it talks to (https://<host>, no path). " +
-          "On EAS it comes from the `preview` environment; locally, export it.",
+        "APP_VARIANT=dev needs THETA_DEV_URL, the dev box it talks to (https://<host>, no path). Export it.",
       );
     }
     const devHost = new URL(devUrl).host;
-    const { googleServicesFile, ...android } = config.android;
-    const devServices = "./google-services.dev.json";
     return {
       ...config,
       name: "Theta dev",
       android: {
-        ...android,
+        ...config.android,
         package: "dk.theta.app.dev",
         adaptiveIcon: { ...config.android.adaptiveIcon, backgroundColor: "#9CED7C" },
-        ...(require("fs").existsSync(require("path").join(__dirname, devServices)) ? { googleServicesFile: devServices } : {}),
       },
       extra: { ...config.extra, thetaUrl: devUrl },
       updates: { ...config.updates, requestHeaders: { "expo-channel-name": "dev" } },
