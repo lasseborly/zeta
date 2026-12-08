@@ -11,6 +11,7 @@ import { Dialog, DialogHeader, DialogTitle, DialogBody, DialogFooter } from "./u
 import { AccountCodeField } from "./AccountCodeField";
 import { PasswordInput } from "./ui/PasswordInput";
 import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cDelete";
 import { Loader } from "./ui/Loading";
@@ -18,9 +19,15 @@ import { Loader } from "./ui/Loading";
 /**
  * "Slet konto" — OSO-692. Immediate and final, so the dialog says exactly
  * what goes (from `GET /me/deletion-preview`), refuses up front when the
- * member is the only admin of a group or the last site admin, and asks for
- * the password the server will check anyway. A real dialog rather than
- * `window.confirm`, which the mobile WebView does not show.
+ * member is the last site admin, and asks for the password the server will
+ * check anyway. A real dialog rather than `window.confirm`, which the mobile
+ * WebView does not show.
+ *
+ * The groups the member is the only admin of go WITH the account, so they are
+ * named, each linking to the group where another admin can be chosen
+ * instead, and the delete waits for a tick that says "those too". The tick is
+ * for the list as drawn: if a refused delete (a group became theirs alone
+ * meanwhile) reloads a different list, it has to be given again.
  *
  * An account with NO password (`Me.hasPassword` false, OSO-1081: an event
  * sign-up's) confirms with a code mailed to its own address instead
@@ -42,19 +49,35 @@ export function DeleteAccountDialog({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
 
+  const [confirmedGroups, setConfirmedGroups] = useState<string | null>(null);
+
+  const data = preview.data;
+  const blocked = !!data?.lastSiteAdmin;
+  const groups = data?.soleAdminGroups ?? [];
+  const groupsKey = groups.map((g) => g.id).join(",");
+  const groupsConfirmed = groups.length === 0 || confirmedGroups === groupsKey;
+  const proof = hasPassword ? password : code.trim();
+
   const remove = useMutation({
     mutationFn: () =>
-      deleteAccount(hasPassword ? { currentPassword: password } : { emailCode: code.trim() }, queryClient),
+      deleteAccount(
+        {
+          ...(hasPassword ? { currentPassword: password } : { emailCode: code.trim() }),
+          ...(groups.length > 0 && { deleteGroupIds: groups.map((g) => g.id) }),
+        },
+        queryClient,
+      ),
     onSuccess: () => {
       router.replace("/");
       router.refresh();
     },
+    // A group became the member's alone after the list was drawn: show the new one.
+    onError: (e) => {
+      if (isThetaError(e, "lastAdmin")) void preview.refetch();
+    },
   });
 
-  const data = preview.data;
-  const blocked = !!data && (data.soleAdminGroups.length > 0 || data.lastSiteAdmin);
-  const proof = hasPassword ? password : code.trim();
-  const canSubmit = !!data && !blocked && proof.length > 0 && !remove.isPending;
+  const canSubmit = !!data && !blocked && groupsConfirmed && proof.length > 0 && !remove.isPending;
 
   const error = remove.error;
   const errorMessage = !error
@@ -81,25 +104,7 @@ export function DeleteAccountDialog({
         {data && blocked && (
           <div className="px-4 py-3 rounded-control bg-destructive-muted border border-destructive/30 text-destructive-muted-foreground space-y-2">
             <p className="font-medium">{t.blocked}</p>
-            {data.soleAdminGroups.length > 0 && (
-              <>
-                <p>
-                  {t.soleAdmin}
-                </p>
-                <ul className="list-disc pl-5">
-                  {data.soleAdminGroups.map((g) => (
-                    <li key={g.id}>
-                      <Link href={`/grupper/${g.slug}`} className="underline">
-                        {g.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {data.lastSiteAdmin && (
-              <p>{t.lastSiteAdmin}</p>
-            )}
+            <p>{t.lastSiteAdmin}</p>
           </div>
         )}
 
@@ -117,6 +122,28 @@ export function DeleteAccountDialog({
               </li>
               <li>{t.filesRemoved}</li>
             </ul>
+            {groups.length > 0 && (
+              <>
+                <div className="px-4 py-3 rounded-control bg-destructive-muted border border-destructive/30 text-destructive-muted-foreground space-y-2">
+                  <p className="font-medium">{t.groupsDeleted(groups.length)}</p>
+                  <p>{t.soleAdminDeleted}</p>
+                  <ul className="list-disc pl-5">
+                    {groups.map((g) => (
+                      <li key={g.id}>
+                        <Link href={`/grupper/${g.slug}`} className="underline">
+                          {g.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Checkbox
+                  label={t.confirmGroupsDeleted(groups.length)}
+                  checked={groupsConfirmed}
+                  onChange={(e) => setConfirmedGroups(e.target.checked ? groupsKey : null)}
+                />
+              </>
+            )}
             {hasPassword ? (
               <div>
                 <label

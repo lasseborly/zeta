@@ -437,6 +437,12 @@ export const ChangePasswordBodySchema = z
 export const DeleteAccountBodySchema = z
   .strictObject({
     ...accountProof,
+    /**
+     * The `soleAdminGroups` of `GET /me/deletion-preview` the member agreed
+     * to delete with the account. Every one of them must be named, or the
+     * deletion is `409 lastAdmin`; the ids decide nothing else.
+     */
+    deleteGroupIds: z.array(entityId("group")).max(1000).optional(),
   })
   .meta({ id: "DeleteAccountBody" });
 

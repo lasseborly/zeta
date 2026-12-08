@@ -8,7 +8,7 @@ import type { AccountDeletionPreview } from "@/lib/api/session";
 /**
  * "Slet konto" (OSO-692). The dialog is the only warning before an
  * irreversible delete, so what it SAYS is under test: the counts, the groups
- * that block it, the password error — and that success leaves the member
+ * that go with it, the password error — and that success leaves the member
  * signed out on the front page.
  */
 
@@ -143,20 +143,64 @@ describe("DeleteAccountDialog", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("refuses up front when the member is a group's only admin, naming the group", async () => {
+  it("warns that the member's sole-admin groups go too, and deletes them only once ticked", async () => {
     fetchAccountDeletionPreview.mockResolvedValue({
       ...PREVIEW,
       soleAdminGroups: [{ id: 4, name: "Havelauget", slug: "havelauget" }],
     });
+    deleteAccount.mockResolvedValue(undefined);
     renderDialog();
 
-    expect(await screen.findByText("Du kan ikke slette din konto endnu.")).toBeInTheDocument();
+    expect(await screen.findByText("Gruppen bliver også slettet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Havelauget" })).toHaveAttribute(
       "href",
       "/grupper/havelauget",
     );
-    expect(screen.queryByRole("button", { name: "Slet min konto" })).toBeNull();
-    expect(screen.queryByLabelText("Bekræft med din adgangskode")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Bekræft med din adgangskode"), {
+      target: { value: "hemmelig" },
+    });
+    const submit = screen.getByRole("button", { name: "Slet min konto" });
+    expect(submit).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText("Ja, slet også gruppen"));
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(deleteAccount).toHaveBeenCalledWith({ currentPassword: "hemmelig", deleteGroupIds: [4] });
+  });
+
+  it("asks again when a refused delete reloads a different list of groups", async () => {
+    fetchAccountDeletionPreview.mockResolvedValueOnce({
+      ...PREVIEW,
+      soleAdminGroups: [{ id: 4, name: "Havelauget", slug: "havelauget" }],
+    });
+    fetchAccountDeletionPreview.mockResolvedValue({
+      ...PREVIEW,
+      soleAdminGroups: [
+        { id: 4, name: "Havelauget", slug: "havelauget" },
+        { id: 9, name: "Strikkeklubben", slug: "strikkeklubben" },
+      ],
+    });
+    deleteAccount.mockRejectedValue(
+      new ThetaError({
+        code: "lastAdmin",
+        message: "Du er den eneste administrator af Strikkeklubben.",
+        status: 409,
+      }),
+    );
+    renderDialog();
+
+    fireEvent.change(await screen.findByLabelText("Bekræft med din adgangskode"), {
+      target: { value: "hemmelig" },
+    });
+    fireEvent.click(screen.getByLabelText("Ja, slet også gruppen"));
+    fireEvent.click(screen.getByRole("button", { name: "Slet min konto" }));
+
+    expect(await screen.findByRole("link", { name: "Strikkeklubben" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Ja, slet også grupperne")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Slet min konto" })).toBeDisabled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("refuses the last site admin", async () => {

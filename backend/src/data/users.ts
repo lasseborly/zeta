@@ -1188,7 +1188,10 @@ export interface AccountDeletionPreview {
   messages: number;
   documents: number;
   events: number;
-  /** Groups the account is the only admin of — each one blocks the deletion. */
+  /**
+   * Groups the account is the only admin of. `DELETE /me` deletes them with
+   * the account once the member has confirmed them; unconfirmed, they refuse it.
+   */
   soleAdminGroups: { id: number; name: string }[];
   /** The account is the platform's last `users.admin` — also blocks it. */
   lastSiteAdmin: boolean;
@@ -1274,6 +1277,32 @@ export async function accountDeletionPreview(
     soleAdminGroups: [...groupRows].map((g) => ({ id: Number(g.id), name: g.name })),
     lastSiteAdmin: row.last_site_admin,
   };
+}
+
+/**
+ * Of the groups `DELETE /me` is about to delete with the account, those with
+ * a live sub-group that is NOT itself going. Each one refuses the deletion:
+ * `groups.parent_id` is `ON DELETE SET NULL`, so deleting the parent would
+ * turn its sub-groups into top-level groups — another admin's group, or a
+ * `members_only` one, suddenly open to everybody. `DELETE /groups/{ref}`
+ * refuses a group with sub-groups for the same reason.
+ */
+export async function groupsWithSurvivingSubGroups(
+  ctx: DataContext,
+  groupIds: readonly number[],
+): Promise<{ id: number; name: string }[]> {
+  if (groupIds.length === 0) return [];
+  const ids = sql.join(groupIds.map((id) => sql`${id}`), sql`, `);
+  const rows = await ctx.tx.execute<{ id: number; name: string }>(sql`
+    SELECT p.id, p.name
+      FROM groups p
+     WHERE p.id IN (${ids})
+       AND EXISTS (
+         SELECT 1 FROM groups c
+          WHERE c.parent_id = p.id AND c.deleted_at IS NULL
+            AND c.id NOT IN (${ids}))
+     ORDER BY lower(p.name), p.id`);
+  return [...rows].map((g) => ({ id: Number(g.id), name: g.name }));
 }
 
 /**

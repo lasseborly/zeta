@@ -1,4 +1,4 @@
-import type { components, Me } from "@theta/api-client";
+import type { components, EntityId, Me } from "@theta/api-client";
 import { thetaApi, dataOf, unwrapV1 } from "./theta";
 import type { QueryClient } from "@tanstack/react-query";
 import { clearDrafts } from "@/lib/hooks/useDraft";
@@ -320,13 +320,17 @@ export const dataExportDownloadUrl = (id: number) => `/api/v1/me/data-exports/${
 
 /**
  * Delete my account — immediately, with no undo (OSO-692). The same proof as
- * `changePassword`, and the same field-level `422` for a wrong one; a `409`
- * names the groups the caller is the only admin of. On success the session is
+ * `changePassword`, and the same field-level `422` for a wrong one.
+ * `deleteGroupIds` confirms that the groups the caller is the only admin of go
+ * with the account; one it leaves out is a `409` naming it. On success the session is
  * gone server-side and the cookie cleared, so this also drops what the
  * browser kept, as signing out does.
  */
-export async function deleteAccount(proof: AccountProof, queryClient: QueryClient): Promise<void> {
-  unwrapV1<null>(await thetaApi.http.DELETE("/me", { body: proof }));
+export async function deleteAccount(
+  body: AccountProof & { deleteGroupIds?: EntityId<"group">[] },
+  queryClient: QueryClient,
+): Promise<void> {
+  unwrapV1<null>(await thetaApi.http.DELETE("/me", { body }));
   await clearLocalState(queryClient);
 }
 
