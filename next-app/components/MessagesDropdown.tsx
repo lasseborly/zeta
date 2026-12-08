@@ -72,7 +72,7 @@ export function MessagesDropdown({ unreadMessages, label }: { unreadMessages: nu
 }
 
 const HEADER_ICON_CLASS =
-  "p-1.5 text-subtle-foreground hover:text-violet-600 dark:hover:text-violet-400 hover:bg-muted rounded-lg transition-colors";
+  "p-1.5 text-subtle-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors";
 
 /**
  * THE OPEN PANEL, mounted only while open: the list is asked for the first
@@ -145,8 +145,8 @@ function MessagesPanel({
             type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder={td.searchLabel}
-            aria-label={td.searchLabel}
+            placeholder={td.searchNamesLabel}
+            aria-label={td.searchNamesLabel}
             maxLength={100}
             autoFocus
             // The × beside it ends the search; the browser's own would only empty it.

@@ -197,23 +197,27 @@ describe("a post or a comment reported as illegal", () => {
       kind: "post",
       permalink: `/grupper/${group.id}/opslag/${postId}`,
       group: { id: group.id, name: group.name },
-      category: "fraud",
-      text: null,
-      reportedBy: { id: member.id },
+      reports: [{ category: "fraud", text: null, reportedBy: { id: member.id } }],
     });
-    // Exactly these: no author, no verdict fields before there are verdicts (OSO-1595).
+    // Exactly these: one item per post or comment, its reports inside. OSO-1595
+    // added the author, the copy, the content's state and the verdict.
     expect(Object.keys(byPost[postId]).sort()).toEqual(
-      ["category", "createdAt", "group", "id", "kind", "permalink", "postId", "reportedBy", "text"].sort(),
+      [
+        "attachments", "author", "contentState", "group", "kind", "lastReportedAt", "permalink", "postId",
+        "reports", "snapshot", "state",
+      ].sort(),
     );
-    expect(list.body).not.toContain("Finn");
+    expect(Object.keys(byPost[postId].reports[0]).sort()).toEqual(
+      ["category", "createdAt", "handledAt", "id", "note", "outcome", "reportedBy", "status", "text"].sort(),
+    );
+    expect(byPost[postId]).toMatchObject({ author: { id: author.id }, state: "open", contentState: "visible" });
     expect(byPost[commentId]).toMatchObject({
       kind: "comment",
       permalink: `/grupper/${group.id}/opslag/${postId}#kommentar-${commentId}`,
-      category: "other",
-      text: "Ulovligt salg",
+      reports: [{ category: "other", text: "Ulovligt salg" }],
     });
-    // The content itself is not on the wire.
-    expect(list.body).not.toContain("Hemmelig");
+    // The copy of the content, taken when it was reported (OSO-1595).
+    expect(byPost[postId].snapshot).toEqual({ title: null, bodyHtml: `<p>${SECRET_BODY}</p>` });
   });
 
   it("stays readable to staff when the post, its group or the reporter's account is deleted", async () => {
@@ -236,14 +240,11 @@ describe("a post or a comment reported as illegal", () => {
     expect(list.find((r) => r.postId === inDoomed)).toMatchObject({
       kind: "post",
       group: { id: doomed.id, name: doomed.name },
-      category: "threats",
-      text: "Gem dette",
-      reportedBy: null,
+      reports: [{ category: "threats", text: "Gem dette", reportedBy: null }],
     });
     expect(list.find((r) => r.postId === hardDeleted)).toMatchObject({
       group: { id: group.id, name: group.name },
-      category: "fraud",
-      reportedBy: { id: member.id },
+      reports: [{ category: "fraud", reportedBy: { id: member.id } }],
     });
   });
 

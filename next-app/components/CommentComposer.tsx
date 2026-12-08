@@ -7,6 +7,7 @@ import { ComposerLinkPreview } from "./ComposerLinkPreview";
 import { AttachmentTray, AddAttachmentButton } from "./AttachmentTray";
 import { errorText } from "@/lib/errors";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useCreateComment } from "@/lib/hooks/useCreateComment";
 import { enterThread } from "@/lib/hooks/useThreadFocus";
@@ -85,9 +86,7 @@ export function CommentComposer({
     write(next);
   };
 
-  const files = useAttachments(
-    groupId ? { type: "group", id: groupId } : { type: "avatar" }
-  );
+  const files = useAttachments(useContentUploadScope(groupId));
 
   /**
    * The link whose preview card the author closed (OSO-568). A comment draws
@@ -295,7 +294,7 @@ export function CommentComposer({
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
                 !canSubmit
                   ? "text-subtle-foreground cursor-not-allowed"
-                  : "bg-violet-600 hover:bg-violet-700 text-white"
+                  : "bg-primary-solid hover:bg-primary-solid-hover text-primary-solid-foreground"
               }`}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">

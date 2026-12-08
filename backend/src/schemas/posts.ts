@@ -119,6 +119,19 @@ export const AttachmentSchema = z
      */
     durationSeconds: z.number().int().nonnegative().nullable(),
     /**
+     * A sound clip's own wave (OSO-1339): its loudness in 60 even slices, each
+     * 10–95, a bar's height in percent, for the player to draw once it plays.
+     * `null` for anything not a sound clip, and until the server has measured
+     * it (within a minute of the upload).
+     */
+    waveform: z.array(z.number().int().min(0).max(100)).nullable(),
+    /**
+     * A sound clip the server could not read (Thea, 2026-12-01): drawn with a
+     * flat line and "Kan ikke afspilles", its buttons off. `false` for anything
+     * else, and for a clip not yet measured.
+     */
+    unplayable: z.boolean(),
+    /**
      * The uploader's description of a picture (OSO-1339), for its `alt` /
      * `accessibilityLabel`; `null` for none, and for anything not an image.
      */
@@ -604,6 +617,24 @@ export const PostCommentSchema = z
   .meta({ id: "PostComment" });
 
 /**
+ * OSO-1643: the event a post's discussion belongs to. On every post whose
+ * container is an event, absent on a group post.
+ *
+ * WHEN `groupless` IS TRUE, the post's `group` is the platform's hidden host group:
+ * every group address answers 404 for it and nobody is its member. A client
+ * must then key nothing on `group.id`: comment and post files take the
+ * `{"type":"event","id":<id>}` upload scope, mention suggestions come from
+ * `GET /events/{id}/mention-candidates`, and group-keyed lookups (custom
+ * emoji, group rules, the group's hover card, its page) are skipped.
+ */
+export const DiscussionEventSchema = z
+  .object({
+    id: entityId("event"),
+    groupless: z.boolean(),
+  })
+  .meta({ id: "DiscussionEvent" });
+
+/**
  * One row of a feed.
  *
  * IT EMBEDS A BOUNDED PREVIEW OF ITS COMMENTS — at most `FEED_COMMENT_LIMIT`,
@@ -628,6 +659,8 @@ export const PostCardSchema = z
   .object({
     id: entityId("post"),
     group: GroupSummarySchema,
+    /** OSO-1643: see `DiscussionEvent`. Absent on a group post. */
+    discussionEvent: DiscussionEventSchema.optional(),
     author: UserSummarySchema.nullable(),
     /** The parent-group chip under the author's name, when they have one. */
     authorAffiliation: GroupSummarySchema.nullable(),

@@ -83,6 +83,7 @@ vi.mock("@/lib/hooks/useNotifications", () => ({
   useDeleteNotification: () => vi.fn(),
   notificationsOf: () => notifRows.value,
   notificationsKey: ["v1", "notifications"],
+  bellUnreadKey: ["v1", "notifications", "unread", "bell"],
 }));
 vi.mock("@/lib/hooks/useNotificationMutes", () => ({
   useNotificationMuteOptions: () => ({ isLoading: true }),
@@ -132,7 +133,7 @@ vi.mock("@/components/FeedbackButton", () => ({
 }));
 
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn(), clear: vi.fn() }),
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), clear: vi.fn(), cancelQueries: vi.fn(), removeQueries: vi.fn() }),
 }));
 
 const { SiteHeader } = await import("../SiteHeader");
@@ -496,6 +497,28 @@ describe("SiteHeader bell dropdown", () => {
     expect(trimmed).toHaveBeenLastCalledWith(true, ["v1", "notifications"]);
     fireEvent.click(bell);
     expect(trimmed).toHaveBeenLastCalledWith(false, ["v1", "notifications"]);
+    notifRows.value = [];
+  });
+
+  it("lists the unread rows first, and keeps a row in place when it is read while open", () => {
+    currentUser.value = { id: 1, name: "Ida", username: "ida", avatar_template: "/avatar/{size}.png" };
+    notifRows.value = [
+      { ...row(true), id: 3, groupedIds: [3], text: "Nyest, læst" },
+      { ...row(false), id: 2, groupedIds: [2], text: "Ældre, ulæst" },
+    ];
+    const { rerender } = render(<SiteHeader />);
+
+    fireEvent.click(screen.getAllByTitle("Notifikationer").find((el) => el.tagName === "BUTTON")!);
+    const order = () => [...document.querySelectorAll("[data-notification-list] a")].map((a) => a.textContent);
+    expect(order()[0]).toContain("Ældre, ulæst");
+    expect(order()[1]).toContain("Nyest, læst");
+
+    notifRows.value = [
+      { ...row(true), id: 3, groupedIds: [3], text: "Nyest, læst" },
+      { ...row(true), id: 2, groupedIds: [2], text: "Ældre, ulæst" },
+    ];
+    rerender(<SiteHeader />);
+    expect(order()[0]).toContain("Ældre, ulæst");
     notifRows.value = [];
   });
 
@@ -1031,8 +1054,16 @@ describe("SiteHeader on an invitation", () => {
     expect(header()).not.toBeNull();
   });
 
+  // OSO-1713.
+  it("is shown on a group conversation's link, signing up through it and signing in back to it", () => {
+    asGuestOn("/invitationer/samtale/abc");
+    expect(header()).not.toBeNull();
+    expect(href("Opret konto")).toBe("/login/opret-konto?samtale=abc");
+    expect(href("Log ind")).toBe("/login/log-ind?redirect=%2Finvitationer%2Fsamtale%2Fabc");
+  });
+
   it("is still hidden on the Messenger invitation and the login", () => {
-    for (const path of ["/invitationer/messenger/abc", "/invitationer/link", "/login"]) {
+    for (const path of ["/invitationer/messenger/abc", "/invitationer/link", "/invitationer/samtale", "/login"]) {
       asGuestOn(path);
       expect(header(), path).toBeNull();
     }

@@ -31,17 +31,17 @@ import { cn } from "@/components/ui/cn";
 const QrDialog = dynamic(() => import("@/components/QrDialog").then((mod) => mod.QrDialog), { ssr: false });
 
 /**
- * INVITER EN VEN on the web (OSO-1015; "Inviter til Theta" until open signup,
- * 2026-12-04) — the app's screen (OSO-975) at the same path; inside the app
- * the native one opens instead. Why a link is worth making and one big way to
- * start, then my live links, newest first: each with its personal message,
+ * INVITER EN VEN (OSO-1015; "Inviter til Theta" until open signup,
+ * 2026-12-04), the web's alone: the app opens this page too (its own screen,
+ * OSO-975, was removed 2026-12-08). Why a link is worth making and one big way
+ * to start, then my live links, newest first: each with its personal message,
  * what it recommends and how many came through it. Its ⋯ edits it (the name,
  * the message, the groups), deletes it (asking first) and switches
  * "Giv besked ved tilmelding".
  *
  * "Kan invitere" switched off (OSO-454's kill switch): the links are dead, so
  * nothing to make, copy or edit, and no sentence saying you can — but the
- * list stays, and so do Slet link and the switch. As in the app.
+ * list stays, and so do Slet link and the switch.
  */
 export function InviterView() {
   const tm = useT(m);

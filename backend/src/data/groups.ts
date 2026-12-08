@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { refuseHeldBack } from "./identity-verification.ts";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import {
@@ -22,6 +22,8 @@ import {
   flagInGroupQueue,
   suspensionInForce,
   type ViewerId,
+  ownPostExcluded,
+  eventRowSql,
 } from "../db/visibility.ts";
 import {
   type CursorPosition,
@@ -43,7 +45,7 @@ import {
 } from "../modules/groups/location-facet-cache.ts";
 import { escapeLike } from "../modules/discovery/tsquery.ts";
 import type { GroupRef } from "../modules/groups/ref.ts";
-import type { DataContext } from "./context.ts";
+import { txSql, type DataContext } from "./context.ts";
 import { descendantIds, groupDepth } from "../db/tree.ts";
 import { rootPostIdSql } from "./thread.ts";
 import { liveFollowSql } from "../db/follow-rule.ts";
@@ -128,7 +130,7 @@ export interface GroupRow {
   customEmojisWhoCanAdd: "members" | "admins_only";
   /** Who may put a file in the document tab — OSO-717. */
   documentsWhoCanUpload: "members" | "moderators_only";
-  /** Who may invite to a private or hidden group (drizzle/0175). */
+  /** Who may invite to a private or hidden group (drizzle/0177). */
   whoCanInvite: "members" | "moderators" | "admins";
   baseLocation: string | null;
   locationLat: number | null;
@@ -188,7 +190,7 @@ export interface GroupAccessRow {
    * route already holds.
    */
   documentsWhoCanUpload: "members" | "moderators_only";
-  /** Who may invite, for `canInvite` (drizzle/0175). Read only for a private or hidden group. */
+  /** Who may invite, for `canInvite` (drizzle/0177). Read only for a private or hidden group. */
   whoCanInvite: "members" | "moderators" | "admins";
   /** OSO-1452 (D1): who a sub-group is for; meaningless when `parentId` is null. */
   audience: "open" | "members_only";
@@ -287,16 +289,6 @@ function viewerIsStaffExpr(viewerId: number | null): SQL<boolean> {
  */
 function memberCountExpr(groupIdColumn: PgColumn | SQL): SQL<number> {
   return sql<number>`app_group_member_count(${groupIdColumn})`;
-}
-
-/**
- * The `posts p` predicate that drops the viewer's own posts from the unread
- * count (OSO-429). Anonymous posts included: `author_id` is still the writer,
- * and the writer knows what they wrote.
- */
-function ownPostExcluded(viewerId: number | null): SQL<boolean> {
-  if (viewerId == null) return sql<boolean>`true`;
-  return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
 }
 
 /** Since when a follower's unread count runs (OSO-1524): their last visit, else the follow itself. NULL for no follow. */
@@ -444,13 +436,27 @@ function columnsFor(ctx: DataContext) {
         AND ${groupListed(sql`sg.id`, viewerId)}
     )`.as("sub_group_count"),
     pendingFlagsCount: sql<number>`(
-      SELECT count(*)::int FROM moderation_flags f
+      -- Posts and comments, not reports: the queue shows one card for each.
+      SELECT count(DISTINCT f.post_id)::int FROM moderation_flags f
       WHERE ${flagInGroupQueue(sql`f.group_id`, sql`f.post_id`, sql`${groups.id}`)} AND f.status = 'pending'
     )`.as("pending_flags_count"),
-    pendingRequestsCount: sql<number>`(
-      SELECT count(*)::int FROM memberships m
-      WHERE m.group_id = ${groups.id} AND m.status = 'pending'
-    )`.as("pending_requests_count"),
+    // ONLY WHERE THE VIEWER MODERATES (2026-12-07). The count is shown to
+    // moderators alone (serialize.ts `pendingCounts`), but it was computed
+    // for every group of every list. And it was not one index probe: the
+    // memberships RLS filter must run before `status = 'pending'` (an enum
+    // comparison is not leakproof), so the count read EVERY membership of
+    // the group and ran `app_can_see_memberships` on each — 57 ms for a
+    // 2,800-member group, 1.2 s of a 1.5 s "Anbefalet" page on the launch
+    // evening. `app_is_group_moderator` reads `effective_memberships`, the
+    // same rule `canModerate` applies, and a CASE runs its subquery only on
+    // the branch taken.
+    pendingRequestsCount: (viewerId == null
+      ? sql<number>`0`
+      : sql<number>`(CASE WHEN app_is_group_moderator(${groups.id}) THEN (
+          SELECT count(*)::int FROM memberships m
+          WHERE m.group_id = ${groups.id} AND m.status = 'pending'
+        ) ELSE 0 END)`
+    ).as("pending_requests_count"),
     // Never counts a report ABOUT the viewer — same rule as the DM-reports
     // queue itself (Theta::DmReport.reviewable_by).
     pendingSpamReportsCount:
@@ -610,7 +616,21 @@ export async function findGroupDescription(
 export async function groupActivityMarker(ctx: DataContext): Promise<string | null> {
   const viewerId = ctx.viewer.id;
   if (viewerId == null) return null;
-  const rows = (await ctx.tx.execute(sql`
+  // RAW postgres.js, NOT DRIZZLE: every `/me` poll runs this, and building it
+  // with Drizzle's `sql` cost more Node CPU than Postgres spent running it:
+  // 232 µs of Node CPU per call through Drizzle, 103 µs raw (perf review,
+  // 2026-12-03). Same transaction, viewer and RLS as every other read here:
+  // see `txSql`.
+  //
+  // THE PREDICATES ARE WRITTEN OUT, for a signed-in viewer: `ownPostExcluded`,
+  // `postContainerVisible` (with `eventListed`, `groupVisible`,
+  // `effectiveMembership`, `eventAttendee`, `eventInvited`, and OSO-1643's
+  // `grouplessEvent`, `grouplessOrganizer`, `removedFromEvent`) and `publishedSql`,
+  // as src/db/visibility.ts renders them today. test/hot-statements-raw.test.ts
+  // keeps the Drizzle version, built from those live helpers, and fails when
+  // this text and theirs part (it compares the two statements' SQL text, and
+  // their rows); a change to any of them is a change here too.
+  const rows = await txSql(ctx)<{ marker: string }[]>`
     SELECT left(md5(x.id::text || ':' || x.created_at::text), 16) AS marker
       FROM (
         SELECT m.group_id FROM memberships m WHERE m.user_id = ${viewerId} AND m.status = 'active'
@@ -624,15 +644,46 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
            AND p.deleted_at IS NULL
            AND p.parent_id IS NULL
            AND p.hidden_at IS NULL
-           AND ${ownPostExcluded(viewerId)}
-           AND ${postContainerVisible(sql`p.container_type`, sql`p.container_id`, viewerId)}
-           AND ${publishedSql("p", viewerId)}
+           AND (p.author_id IS NULL OR p.author_id <> ${viewerId})
+           AND (
+             p.container_type = 'group'
+             OR EXISTS (
+               SELECT 1 FROM events pcv
+                WHERE pcv.id = p.container_id
+                  AND pcv.deleted_at IS NULL
+                  AND (
+                    CASE WHEN pcv.is_private
+                      THEN app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, true)
+                      ELSE (app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, false) OR (EXISTS (
+                        SELECT 1 FROM event_rsvps ear
+                         WHERE ear.event_id = pcv.id
+                           AND ear.user_id = ${viewerId}
+                           AND ear.status IN ('going', 'interested')
+                      ) AND ((
+                        pcv.is_public
+                        AND NOT pcv.is_private
+                        AND app_event_is_public(pcv.id)
+                      ) OR pcv.groupless)
+                        AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                         WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId})))
+                    END
+                    OR ((pcv.invite_only AND app_user_is_invited(pcv.id, ${viewerId}::bigint)) AND NOT pcv.groupless)
+                    OR COALESCE(pcv.groupless
+                       AND (pcv.author_id = ${viewerId}
+                            OR (EXISTS (SELECT 1 FROM event_editors evoe
+                                         WHERE evoe.event_id = pcv.id AND evoe.user_id = ${viewerId})
+                                AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                                 WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId}))), false)
+                  )
+             )
+           )
+           AND (p.published_at IS NOT NULL OR p.author_id = ${viewerId})
          ORDER BY p.created_at DESC
          LIMIT 1
       ) x
      ORDER BY x.created_at DESC, x.id DESC
      LIMIT 1
-  `)) as unknown as Array<{ marker: string }>;
+  `;
   return rows[0]?.marker ?? null;
 }
 
@@ -868,6 +919,37 @@ export interface NewGroup {
   customEmojisWhoCanAdd?: "members" | "admins_only" | undefined;
   /** Absent = the column's default (on). */
   allowPublicPosts?: boolean | undefined;
+}
+
+/**
+ * How many groups `userId` created since `since`, split by whether the lists
+ * show them: `listed` (public and private, sub-groups too) and `hidden`
+ * (Skjult, `secret_group`). Groups keep no creator column; `createGroup`
+ * writes the creator's admin membership in the same transaction, so its
+ * `created_at` (`now()`, fixed per transaction) is exactly the group's.
+ * Feeds the per-day caps on `POST /groups`.
+ */
+export async function countGroupsCreatedSince(
+  ctx: DataContext,
+  userId: number,
+  since: Date,
+): Promise<{ listed: number; hidden: number }> {
+  const rows = await ctx.tx
+    .select({
+      listed: sql<number>`count(*) filter (where ${groups.privacyLevel} <> 'secret_group')::int`,
+      hidden: sql<number>`count(*) filter (where ${groups.privacyLevel} = 'secret_group')::int`,
+    })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.role, "admin"),
+        eq(memberships.createdAt, groups.createdAt),
+        gte(groups.createdAt, since),
+      ),
+    );
+  return { listed: rows[0]?.listed ?? 0, hidden: rows[0]?.hidden ?? 0 };
 }
 
 /**
@@ -1168,7 +1250,7 @@ const membershipColumns = (viewerId: ViewerId) => ({
     SELECT json_build_object('id', mve.id, 'title', mve.title) FROM events mve
      WHERE mve.id = "memberships"."via_event_id"
        AND mve.deleted_at IS NULL
-       AND ${eventVisible(sql`mve.id`, sql`mve.is_private`, sql`mve.is_public`, viewerId)})`,
+       AND ${eventVisible(sql`mve.id`, sql`mve.is_private`, sql`mve.is_public`, viewerId, eventRowSql("mve"))})`,
   joinedVia: sql<MembershipRow["joinedVia"]>`(
     SELECT json_build_object(
              'group', json_build_object('id', mvg.id, 'name', mvg.name),
@@ -2721,6 +2803,10 @@ export interface GroupAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  /** Measured and found unreadable: a sound clip's `unplayable` (as `AttachmentRow.unplayable`). */
+  unplayable: boolean;
   /** See `AttachmentRow.altText` (OSO-1339). */
   altText: string | null;
   /**
@@ -2792,6 +2878,8 @@ export async function listGroupAttachmentsPage(
     width: number | null;
     height: number | null;
     duration_seconds: number | null;
+    waveform: number[] | null;
+    unplayable: boolean;
     alt_text: string | null;
     status: UploadStatus;
     host: UploadHost;
@@ -2808,7 +2896,8 @@ export async function listGroupAttachmentsPage(
            p.title AS post_title,
            a.upload_id, a.position, a.kind,
            u.url, u.original_filename, u.extension, u.content_type, u.filesize,
-           u.width, u.height, u.duration_seconds, a.alt_text, u.status, u.host,
+           u.width, u.height, u.duration_seconds, u.waveform,
+           (u.wave_measured_at IS NOT NULL AND u.waveform IS NULL) AS unplayable, a.alt_text, u.status, u.host,
            a.created_at, a.created_at::text AS sort_key,
            p.is_anonymous, p.author_id
       FROM post_attachments a
@@ -2848,6 +2937,8 @@ export async function listGroupAttachmentsPage(
     width: r.width,
     height: r.height,
     durationSeconds: r.duration_seconds,
+    waveform: r.waveform,
+    unplayable: r.unplayable,
     altText: r.alt_text,
     status: r.status,
     host: r.host,

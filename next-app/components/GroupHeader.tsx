@@ -50,6 +50,7 @@ import { isFollowable } from "@/lib/groupFollow";
 import { CountBadge } from "./UnreadMarker";
 import { VerificationRequirementBanner } from "./interop/VerificationRequirementBanner";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { CoverChip } from "./CoverButton";
 import { isJoinHeld, useIsJoinKept } from "@/lib/hooks/useVerification";
 import { HeldJoinStatus } from "./VerificationSheet";
 
@@ -180,8 +181,8 @@ export function GroupHeader({ group }: { group: Group }) {
   );
   const facepile = flatMembers(facepileQuery.data).slice(0, 8);
 
-  // The group's own chat (OSO-1016), once an admin has turned it on: a tab
-  // after Opslag. Without it the header has no message button at all.
+  // The group's own chat (OSO-1016), once an admin has turned it on: the tab
+  // after the page tabs (before Admin). Without it the header has no message button at all.
   const groupChat = useGroupChatLink(group);
 
   // Rejects when the upload or the save fails: the cover stays unchanged,
@@ -342,25 +343,16 @@ export function GroupHeader({ group }: { group: Group }) {
           <button
             type="button"
             onClick={() => setPickingCover(true)}
-            className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            // High contrast drops the focus ring (a shadow): an outline in the
+            // selection colour there, inside, as the cover clips its edges.
+            // The label is on the page's Canvas there, opaque, so its text
+            // does not depend on the photo behind it.
+            className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 forced-colors:focus-visible:outline-[color:Highlight]"
           >
-            <span className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 group-hover/cover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              {upload.isPending ? t.uploadingDots : t.changeCover}
-            </span>
+            <CoverChip
+              label={upload.isPending ? t.uploadingDots : t.changeCover}
+              className="group-hover/cover:bg-black/75 high-contrast:group-hover/cover:bg-black forced-colors:group-hover/cover:bg-[color:Canvas]"
+            />
           </button>
         )}
       </div>
@@ -471,7 +463,7 @@ export function GroupHeader({ group }: { group: Group }) {
                 <button
                   onClick={handleJoinClick}
                   disabled={joinMutation.isPending}
-                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+                  className={`px-4 py-2 text-sm font-medium bg-primary-solid ${BUTTON_EDGE} text-primary-solid-foreground rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
                 >
                   {joinMutation.isPending
                     ? isPrivate && !joinsDirectly ? t.sendingRequest : t.joining
@@ -490,7 +482,7 @@ export function GroupHeader({ group }: { group: Group }) {
               <div className="flex flex-col items-end gap-1">
                 <Link
                   href={loginHref(basePath)}
-                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 transition-colors`}
+                  className={`px-4 py-2 text-sm font-medium bg-primary-solid ${BUTTON_EDGE} text-primary-solid-foreground rounded-lg hover:bg-primary-solid-hover transition-colors`}
                 >
                   {t.signInToJoin}
                 </Link>
@@ -608,7 +600,7 @@ export function GroupHeader({ group }: { group: Group }) {
 
 /**
  * INVITER (2026-12-03): for everybody the group lets invite (`can.invite`,
- * drizzle/0175) — every member of a public group; in a private or hidden one,
+ * drizzle/0177) — every member of a public group; in a private or hidden one,
  * whoever its "Hvem kan invitere" names. Opens "Inviter til gruppen": the open
  * link and inviting a person. It replaced the share menu's "Åbent
  * invitationslink" and "Inviter til Theta med denne gruppe".

@@ -116,9 +116,44 @@ eq(L.mitidRefusal(null, "app.x.y", 1, at), "flowExpired");
 eq(L.mitidRefusal(rec, "app.x.z", 1, at), "stateMismatch");
 eq(L.mitidRefusal(rec, undefined, 1, at), "stateMismatch");
 eq(L.mitidRefusal(rec, "app.x.y", 2, at), "flowExpired");
+// Android: Theta back in front with no link yet (the member came back by the
+// icon or the app list, the MitID tab still open behind): the prompt shows only
+// while THIS flow is live and unanswered.
+eq(L.mitidStillOpen(rec, "app.x.y", at), true);
+eq(L.mitidStillOpen({ ...rec, outcome: Promise.resolve("verified") }, "app.x.y", at), false, "a link already came");
+eq(L.mitidStillOpen(rec, "app.x.z", at), false, "another flow started meanwhile");
+eq(L.mitidStillOpen(null, "app.x.y", at), false, "the flow was forgotten");
+eq(L.mitidStillOpen(rec, "app.x.y", rec.startedAt + 15 * 60_000), false, "past its 15 minutes: starting over is all that is left");
 eq(L.mitidRefusal(rec, "app.x.y", undefined, at), "flowExpired");
 eq(L.mitidRefusal({ ...rec, startedAt: at - 15 * 60_000 }, "app.x.y", 1, at), "flowExpired");
 eq(L.mitidRefusal({ ...rec, startedAt: at + 60_000 }, "app.x.y", 1, at), "flowExpired");
+// THETA-MOBILE-12: an earlier attempt of the same member, still live, answers too.
+const withEarlier = { ...rec, state: "app.x.b", earlier: [{ state: "app.x.a", startedAt: at - 120_000 }] };
+eq(L.mitidRefusal(withEarlier, "app.x.a", 1, at), null);
+eq(L.mitidRefusal(withEarlier, "app.x.b", 1, at), null);
+eq(L.mitidRefusal(withEarlier, "app.x.c", 1, at), "stateMismatch");
+eq(L.mitidRefusal({ ...withEarlier, earlier: [{ state: "app.x.a", startedAt: at - 15 * 60_000 }] }, "app.x.a", 1, at), "stateMismatch");
+eq(L.mitidRefusal(withEarlier, "app.x.a", 2, at), "flowExpired");
+// mitidEarlier: what a new flow keeps answering.
+eq(L.mitidEarlier(null, 1, at), []);
+eq(L.mitidEarlier(rec, 1, at), [{ state: "app.x.y", startedAt: at - 60_000 }]);
+eq(L.mitidEarlier(rec, 2, at), []); // another member's
+eq(L.mitidEarlier({ ...rec, outcome: Promise.resolve("verified") }, 1, at), []); // already made its outcome
+eq(L.mitidEarlier({ ...rec, startedAt: at - 15 * 60_000 }, 1, at), []); // past 15 minutes
+eq(L.mitidEarlier(withEarlier, 1, at), [{ state: "app.x.b", startedAt: at - 60_000 }, { state: "app.x.a", startedAt: at - 120_000 }]);
+eq(L.mitidEarlier({ ...rec, earlier: Array.from({ length: 9 }, (_, i) => ({ state: `e${i}`, startedAt: at - 1000 })) }, 1, at).length, 5);
+// The Android sequence seen on prod: start A, come back by hand (dismiss, nothing shown), tap again (B),
+// and A's link arrives while B's window is open. It used to be refused; now it verifies.
+{
+  const t0 = at;
+  const a = { state: "app.t.a", userId: 7, startedAt: t0 };
+  const b = { state: "app.t.b", userId: 7, startedAt: t0 + 5_000, earlier: L.mitidEarlier(a, 7, t0 + 5_000) };
+  eq(L.mitidRefusal(b, "app.t.a", 7, t0 + 40_000), null);
+  // ...and a third tap still answers both.
+  const c = { state: "app.t.c", userId: 7, startedAt: t0 + 60_000, earlier: L.mitidEarlier(b, 7, t0 + 60_000) };
+  eq(L.mitidRefusal(c, "app.t.a", 7, t0 + 90_000), null);
+  eq(L.mitidRefusal(c, "app.t.b", 7, t0 + 90_000), null);
+}
 eq(L.mitidFailure("flowExpired"), { message: "flowExpired", report: false });
 eq(L.mitidFailure("stateMismatch"), { message: "flowExpired", report: true });
 // MitID's own client did not load: "try again", still reported (OSO-1265).

@@ -11,12 +11,12 @@ export type ButtonVariant = "primary" | "secondary" | "outline" | "destructive";
 const BUTTON_RADIUS = 10;
 
 const LOOK: Record<ButtonVariant, (t: Theme) => { bg: string; fg: string; edge: string }> = {
-  primary: (t) => ({ bg: t.primary, fg: t.primaryText, edge: t.primary }),
+  primary: (t) => ({ bg: t.primarySolid, fg: t.onPrimarySolid, edge: t.solidEdge ?? t.primarySolid }),
   // The web's secondary: white (gray-800 in dark) with the field's grey edge.
   secondary: (t) => ({ bg: t.field, fg: t.text, edge: t.fieldBorder }),
   outline: (t) => ({ bg: "transparent", fg: t.primary, edge: t.primary }),
   // The words in the page's ground, not white: white on dark mode's light red is 2.8:1.
-  destructive: (t) => ({ bg: t.dangerSolid, fg: t.onDanger, edge: t.dangerSolid }),
+  destructive: (t) => ({ bg: t.dangerSolid, fg: t.onDanger, edge: t.solidEdge ?? t.dangerSolid }),
 };
 
 /**

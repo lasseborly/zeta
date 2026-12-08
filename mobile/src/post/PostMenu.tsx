@@ -1,5 +1,6 @@
 import * as Haptics from "../ui/haptics";
 import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { DrawerPressable } from "../ui/SheetRow";
 
@@ -14,6 +15,7 @@ import { Loader } from "../ui/Loading";
 import { useGroup } from "../group/hooks";
 import { useMyGroups } from "../groups/hooks";
 import { useGroupRules } from "./hooks";
+import { grouplessEventOf } from "../events/discussion";
 import type { CardPost, Group } from "./types";
 import { useT } from "../i18n";
 import m from "../i18n/messages/post";
@@ -132,7 +134,8 @@ export function ShareSheet({
   onSendAsMessage,
 }: {
   open: boolean;
-  groupSlug: string;
+  /** Not given for a groupless event's post (OSO-1643): its group is hidden, so not asked for. */
+  groupSlug: string | undefined;
   /** The post's own `isPublic` (OSO-931). */
   isPublic: boolean;
   t: Theme;
@@ -279,15 +282,20 @@ export function ModerationSheet({
   // The server says whether this removal reaches the author (OSO-672; web: `moderatingRemoval`): a post
   // whose author's account is gone arrives with `author: null`, as an anonymous one does, whose author IS told.
   const moderating = post.can.removalNotifiesAuthor;
-  const rules = useGroupRules(post.group.id, moderating);
+  // A groupless event's post (OSO-1643): its hidden group has no rules to give and is never asked.
+  const rules = useGroupRules(post.group.id, moderating && grouplessEventOf(post) === null);
   const [ruleId, setRuleId] = useState<number | null>(null);
   const [state, setState] = useState<"form" | "sending" | "error">("form");
+  const qc = useQueryClient();
 
   const confirm = async () => {
     setState("sending");
     try {
       if (mode === "delete") await api.deletePost(post.id, ruleId);
       else await api.hidePost(post.id, ruleId);
+      // The moderation lists (`adminKey`), the Skjult tab among them, gain or lose this row. Every
+      // group's: a post in an event is listed in the queue of each group the event is shared in.
+      qc.invalidateQueries({ queryKey: ["admin"] });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       onClose();
       onDone(mode);

@@ -18,6 +18,7 @@ import { AttachmentTray, AddAttachmentButton } from "./AttachmentTray";
 import { ComposerLinkPreview } from "./ComposerLinkPreview";
 import { YouTubeEmbed } from "./YouTubeEmbed";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import { useDraft } from "@/lib/hooks/useDraft";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
@@ -31,6 +32,7 @@ import { VerificationGate } from "./VerificationSheet";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cComposer";
 import { useVerificationGate } from "@/lib/hooks/useVerification";
+import { CHOSEN_FILL } from "@/components/ui/forcedColors";
 
 /* PostComposer */
 
@@ -83,7 +85,8 @@ const CONFIRM_COPY: Record<
  * attachments, no title, no poll, no link-preview dismissal), so those tools
  * are not offered rather than offered and refused. `groupId` is then the
  * server's `discussionGroupId`, the group the post and its files are filed
- * under; `attachments` is `can.commentWithAttachment`, which a private event
+ * under, or none for a groupless event (OSO-1643), whose files go under the
+ * event; `attachments` is `can.commentWithAttachment`, which a private event
  * in a public group answers false.
  */
 type ComposerTarget =
@@ -103,7 +106,7 @@ export function PostComposer({
   renderTrigger,
   prefillPath,
 }: ComposerTarget & {
-  groupId: number;
+  groupId: number | undefined;
   allowAnonymous?: boolean;
   /**
    * The form as a whole page (`/grupper/{slug}/skriv`) instead of a trigger
@@ -173,7 +176,7 @@ export function PostComposer({
    * a dismissal that never leaves the composer is a button that does nothing.
    */
   const [dismissedLink, setDismissedLink] = useState<string | null>(null);
-  const files = useAttachments({ type: "group", id: groupId });
+  const files = useAttachments(useContentUploadScope(groupId));
   const [pollConfig, setPollConfig] = useState<PollConfig | null>(null);
   const [showPollBuilder, setShowPollBuilder] = useState(false);
   const { data: currentUser } = useCurrentUser();
@@ -186,7 +189,7 @@ export function PostComposer({
   const { data: group } = useV1Group(
     // An event knows its discussion group only by id, and an attendee need not
     // be a member of it: asked once the dialog opens, not by every event page.
-    groupSlug ?? (open ? String(groupId) : ""),
+    groupSlug ?? (open && groupId != null ? String(groupId) : ""),
   );
   const canAttach = event?.attachments ?? true;
   const isGroupAdmin =
@@ -657,7 +660,7 @@ export function PostComposer({
             title={t.formatting}
             className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
               showFormatting
-                ? "bg-primary-muted text-primary-muted-foreground"
+                ? `bg-primary-muted text-primary-muted-foreground ${CHOSEN_FILL}`
                 : "hover:bg-muted text-muted-foreground"
             }`}
           >
@@ -666,10 +669,12 @@ export function PostComposer({
 
           {!event && (
             <button
+              type="button"
               onClick={() => setShowTitle(!showTitle)}
+              aria-pressed={showTitle}
               className={`h-9 px-3 rounded-full text-sm font-medium transition-colors ${
                 showTitle
-                  ? "bg-primary-muted/50 text-primary-muted-foreground"
+                  ? `bg-primary-muted/50 text-primary-muted-foreground ${CHOSEN_FILL}`
                   : "hover:bg-muted text-muted-foreground"
               }`}
               title={t.addTitle}
@@ -680,13 +685,16 @@ export function PostComposer({
 
           {!pollConfig && !event && (
             <button
+              type="button"
               onClick={() => setShowPollBuilder(!showPollBuilder)}
+              aria-pressed={showPollBuilder}
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
                 showPollBuilder
-                  ? "bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300"
+                  ? `bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 ${CHOSEN_FILL}`
                   : "hover:bg-purple-50 dark:hover:bg-muted text-purple-500 dark:text-subtle-foreground"
               }`}
               title={t.poll}
+              aria-label={t.poll}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="4" height="18" rx="1" />
@@ -698,10 +706,12 @@ export function PostComposer({
 
           {allowAnonymous && (
             <button
+              type="button"
               onClick={() => setAnonymous(!anonymous)}
+              aria-pressed={anonymous}
               className={`h-9 px-3 rounded-full text-sm font-medium transition-colors ${
                 anonymous
-                  ? "bg-foreground text-background"
+                  ? `bg-foreground text-background ${CHOSEN_FILL}`
                   : "hover:bg-muted text-muted-foreground"
               }`}
               title={t.postAnonymously}
@@ -732,7 +742,7 @@ export function PostComposer({
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-violet-600 text-white hover:bg-violet-700 disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {/* THE DISABLED BUTTON SAYS WHY (OSO-578). After OSO-490
                 it is only ever the UPLOAD that holds it — a transcode

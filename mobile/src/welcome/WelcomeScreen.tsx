@@ -19,6 +19,7 @@ import common from "../i18n/messages/common";
 import groupMessages from "../i18n/messages/group";
 import m from "../i18n/messages/welcome";
 import { useShell } from "../shell/Shell";
+import { MitidTroubleSection } from "../settings/MitidTrouble";
 import { ButtonRow, ListScreen, NavRow, Section } from "../ui/List";
 import { Text } from "../ui/Text";
 import { Loader } from "../ui/Loading";
@@ -93,6 +94,7 @@ export function WelcomeScreen() {
           <NavRow icon="help-circle-outline" label={tv.whyLink} onPress={() => openPath("/indstillinger/verificering")} />
         </Section>
       )}
+      {rule && <MitidTroubleSection />}
 
       {welcome.isPending && <Loader />}
       {inviter && groups.length > 0 && (
@@ -168,7 +170,7 @@ function GroupRow({ group: g }: { group: RecommendedGroup }) {
         style={styles.rowMain}
       >
         {cover ? (
-          <Image source={{ uri: cover }} style={styles.cover} contentFit="cover" accessible={false} />
+          <Image accessibilityIgnoresInvertColors source={{ uri: cover }} style={styles.cover} contentFit="cover" accessible={false} />
         ) : (
           <GroupCoverFallback id={g.id} name={g.name} letters={false} style={styles.cover} />
         )}

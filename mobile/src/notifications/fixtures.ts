@@ -97,6 +97,8 @@ const all: Notification[] = [
   row({ type: "group_comment", text: "Anna Holm og Jonas Friis kommenterede i Fælleshaven", href: POST, min: 70, actor: ANNA, others: [JONAS], count: 2, group: HAVE }),
   row({ type: "direct_message", text: "Anna Holm sendte dig en besked", href: "/beskeder/1", min: 90, actor: ANNA }),
   row({ type: "membership_request", text: "Karen Dahl anmoder om at deltage i Fælleshaven", href: "/grupper/faelleshaven/admin/anmodninger", min: 100, actor: KAREN, unread: true, group: HAVE }),
+  // OSO-1643: a new post in a groupless event's discussion (the post fixtures' 510); no group to name.
+  row({ type: "event_post", text: "Karen Dahl skrev et nyt opslag i «Loppemarked i gården»", href: "/begivenheder/510/opslag/3035", min: 60 * 25, actor: KAREN, excerpt: "Må man komme med kage og sælge kaffe?" }),
   row({ type: "event_mention", text: "Jonas Friis nævnte dig i «Arbejdsdag i haven»", href: "/begivenheder/501", min: 60 * 26, actor: JONAS }),
   row({ type: "event_created", text: "Maja Lund oprettede begivenheden «Arbejdsdag i haven»", href: "/begivenheder/501", min: 60 * 27, actor: MAJA }),
   row({ type: "event_reminder", text: "«Arbejdsdag i haven» starter om 1 time", href: "/begivenheder/501", min: 60 * 28 }),
@@ -133,6 +135,18 @@ const all: Notification[] = [
   row({ type: "membership_suspension_ended", text: "Du kan skrive i Cykelværkstedet igen", href: "/grupper/cykelvaerkstedet", min: 60 * 76, group: CYKEL }),
   // OSO-1527: Theta's team closed your report of a group. No actor, no verdict.
   row({ type: "group_report_resolved", text: "Thetas team har set på din anmeldelse af Cykelværkstedet", href: "/grupper/cykelvaerkstedet", min: 60 * 77, group: CYKEL }),
+  // OSO-1595: Theta's team removed reported content. The author's opens the decision.
+  row({
+    type: "content_removed_by_theta",
+    text: "Theta har skjult dit opslag i Cykelværkstedet. Årsag: Hadtale",
+    href: "/afgoerelser/{id}",
+    min: 60 * 78,
+    group: CYKEL,
+    excerpt: "En vits, der ikke var sjov",
+    params: { isComment: false, removal: "hidden", category: "hate_speech", byTheta: true, reviewNote: "Racistisk indhold." },
+  }),
+  row({ type: "group_content_removed_by_theta", text: "Theta har skjult et opslag af Peter Vang i Cykelværkstedet. Årsag: Hadtale", href: "/grupper/cykelvaerkstedet", min: 60 * 79, group: CYKEL }),
+  row({ type: "content_report_resolved", text: "Theta har fjernet det opslag, du anmeldte i Cykelværkstedet", href: "/grupper/cykelvaerkstedet", min: 60 * 79, group: CYKEL }),
   row({ type: "media_failed", text: "Videoen i dit opslag kunne ikke behandles", href: "/grupper/cykelvaerkstedet", min: 60 * 80, group: CYKEL }),
   row({ type: "app_notification", text: "Kalenderen: Din kalender er synkroniseret", href: "/notifikationer", min: 60 * 85 }),
   row({ type: "unknown", text: "Ny notifikation", href: "/notifikationer", min: 60 * 90 }),
