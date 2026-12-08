@@ -1280,9 +1280,9 @@ export function buildStaffDmReportEmail(args: { to: string }): ComposedEmail {
 export type IllegalReportSubject = "post" | "comment" | "dm";
 
 const ILLEGAL_SUBJECT_DA: Record<IllegalReportSubject, string> = {
-  post: "et opslag",
-  comment: "en kommentar",
-  dm: "beskeder i en samtale",
+  post: "Et opslag",
+  comment: "En kommentar",
+  dm: "Beskeder i en samtale",
 };
 
 /** The form's own Danish names for the six categories (OSO-1594). */
@@ -1344,39 +1344,6 @@ export function buildContentRemovedEmail(args: {
         (args.excerpt ? paragraph(m.contentRemovedExcerpt) + quoteHtml(args.excerpt) : "") +
         (url ? cta(url, m.contentRemovedCta) : "") +
         fineprint(m.contentRemovedReply),
-      { settingsFooter: false },
-    ),
-  };
-}
-
-/**
- * "Ulovligt indhold er anmeldt" — to the operator, for every report filed
- * under "Ulovligt indhold" (OSO-1594). What kind of content, the category and
- * the link to the queue. NEVER the content, the reporter's words or a name: a
- * mail leaves Theta and stays in an inbox, and a DM's text is sealed at rest.
- */
-// Operator mail, always rendered in Danish (see `notifyIllegalContentReported`).
-export function buildIllegalContentReportEmail(args: {
-  to: string;
-  subject: IllegalReportSubject;
-  category: IllegalContentCategory;
-}): ComposedEmail {
-  const category = ILLEGAL_CATEGORY_DA[args.category];
-  const intro = `Et medlem har anmeldt ${ILLEGAL_SUBJECT_DA[args.subject]} som ulovligt indhold.`;
-  const kind = `Kategori: ${category}`;
-  const fine = "Indholdet står ikke i denne e-mail. Det læses i køen.";
-  const url = appUrl(ADMIN_DM_REPORTS_PATH);
-  return {
-    kind: "illegal_content_report",
-    to: args.to,
-    subject: `Ulovligt indhold anmeldt: ${category}`,
-    text: ["Ulovligt indhold er anmeldt", intro, kind, `Åbn anmeldelserne: ${url}`, fine].join("\n\n"),
-    html: layout(
-      heading("Ulovligt indhold er anmeldt") +
-        paragraph(intro) +
-        paragraph(kind) +
-        cta(url, "Åbn anmeldelserne") +
-        fineprint(fine),
       { settingsFooter: false },
     ),
   };
@@ -1588,6 +1555,16 @@ export interface OperatorDigestFeedback {
   imageCount: number;
 }
 
+/**
+ * One open report of illegal content (OSO-1594): what kind and the category.
+ * NEVER the content, the reporter's words or a name: a mail leaves Theta and
+ * stays in an inbox, and a DM's text is sealed at rest.
+ */
+export interface OperatorDigestIllegalReport {
+  subject: IllegalReportSubject;
+  category: IllegalContentCategory;
+}
+
 /** One open request for the verification meeting (OSO-1577). */
 export interface OperatorDigestVerificationRequest {
   requesterName: string;
@@ -1646,8 +1623,15 @@ export function buildOperatorDigestEmail(args: {
   to: string;
   feedback: OperatorDigestFeedback[];
   verificationRequests: OperatorDigestVerificationRequest[];
+  illegalReports?: OperatorDigestIllegalReport[];
 }): ComposedEmail {
+  const illegal = args.illegalReports ?? [];
   const counts = [
+    illegal.length === 1
+      ? "1 anmeldelse af ulovligt indhold"
+      : illegal.length > 1
+        ? `${illegal.length} anmeldelser af ulovligt indhold`
+        : "",
     args.verificationRequests.length === 1
       ? "1 anmodning om verificering"
       : args.verificationRequests.length > 1
@@ -1655,14 +1639,38 @@ export function buildOperatorDigestEmail(args: {
         : "",
     args.feedback.length > 0 ? `${args.feedback.length} feedback` : "",
   ].filter(Boolean);
-  const summary = counts.join(" og ");
+  const summary =
+    counts.length > 1 ? `${counts.slice(0, -1).join(", ")} og ${counts[counts.length - 1]}` : (counts[0] ?? "");
   const sentence = `${summary.charAt(0).toUpperCase()}${summary.slice(1)}.`;
 
   const text: string[] = ["Nyt siden sidst", sentence];
   let html = heading("Nyt siden sidst") + paragraph(sentence);
 
-  // Verification requests go first: there are few of them and each one is a
-  // member waiting, and a mail cut short by Gmail (~102 kB) loses its end.
+  // Illegal content goes first: it is the one thing here that may not wait
+  // for the queue's turn, and a mail cut short by Gmail (~102 kB) loses its end.
+  if (illegal.length > 0) {
+    const url = appUrl(ADMIN_DM_REPORTS_PATH);
+    text.push(`ULOVLIGT INDHOLD (${illegal.length})`);
+    html += sectionHeading(`Ulovligt indhold (${illegal.length})`);
+    const lines = illegal
+      .slice(0, DIGEST_ITEM_LIMIT)
+      .map((r) => `${ILLEGAL_SUBJECT_DA[r.subject]}, anmeldt som: ${ILLEGAL_CATEGORY_DA[r.category]}`);
+    text.push(lines.join("\n"));
+    html += lines.map((line) => paragraph(line)).join("");
+    const more = moreLine(illegal.length);
+    if (more) {
+      text.push(more);
+      html += paragraph(more);
+    }
+    const fine = "Indholdet står ikke i denne e-mail. Det læses i køen.";
+    text.push(`Åbn anmeldelserne: ${url}`, fine);
+    html +=
+      cta(url, "Åbn anmeldelserne", { last: args.verificationRequests.length === 0 && args.feedback.length === 0 }) +
+      fineprint(fine);
+  }
+
+  // Verification requests next: there are few of them and each one is a
+  // member waiting.
   if (args.verificationRequests.length > 0) {
     const url = appUrl(ADMIN_VERIFICATION_PATH);
     text.push(`ANMODNINGER OM VERIFICERING (${args.verificationRequests.length})`);

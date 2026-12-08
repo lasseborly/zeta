@@ -22,7 +22,6 @@ import {
   buildEmailChangedEmail,
   buildMitidMovedEmail,
   buildEventSignupEmail,
-  buildIllegalContentReportEmail,
   buildContentRemovedEmail,
   buildStaffDmReportEmail,
   buildThetaVerifiedEmail,
@@ -935,6 +934,7 @@ describe("templates", () => {
           { submitterName: "Ada", submitterEmail: "ada@example.dk", message: "Knappen virker ikke.", hasVoice: false, imageCount: 0 },
         ],
         verificationRequests: [{ requesterName: "Ada", requesterEmail: "a@x.test", reason: "Jeg har ikke MitID." }],
+        illegalReports: [{ subject: "comment", category: "hate_speech" }],
       }),
       // The ELEVENTH — the account-deletion receipt (OSO-692).
       buildAccountDeletedEmail({ to: "a@x.test" }),
@@ -949,8 +949,6 @@ describe("templates", () => {
       buildAccountCodeEmail({ to: "a@x.test", code: "012345" }),
       // The SEVENTEENTH — a DM report waiting for Theta's staff (OSO-1341).
       buildStaffDmReportEmail({ to: "a@x.test" }),
-      // The operator's alert for a report of illegal content (OSO-1594).
-      buildIllegalContentReportEmail({ to: "drift@theta.test", subject: "comment", category: "hate_speech" }),
       buildContentRemovedEmail({
         to: "forfatter@theta.test",
         isComment: false,
@@ -1250,6 +1248,32 @@ describe("the operator's morning mail", () => {
       { requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "a" },
       { requesterName: "Cy", requesterEmail: "cy@x.dk", reason: "b" },
     ]).subject).toBe("Theta: 2 anmodninger om verificering");
+  });
+
+  it("lists illegal content first, as what and which category, and never the content", () => {
+    const mail = buildOperatorDigestEmail({
+      to: "drift@theta.test",
+      feedback: [item()],
+      verificationRequests: [{ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "Udlandet" }],
+      illegalReports: [
+        { subject: "post", category: "threats" },
+        { subject: "dm", category: "fraud" },
+      ],
+    });
+    expect(mail.subject).toBe("Theta: 2 anmeldelser af ulovligt indhold, 1 anmodning om verificering og 1 feedback");
+    expect(mail.text.indexOf("ULOVLIGT INDHOLD (2)")).toBeLessThan(mail.text.indexOf("ANMODNINGER OM VERIFICERING"));
+    expect(mail.text).toContain("Et opslag, anmeldt som: Trusler eller vold");
+    expect(mail.text).toContain("Beskeder i en samtale, anmeldt som: Svindel");
+    expect(mail.text).toContain("/admin/reports");
+    expect(mail.html).toContain("Ulovligt indhold (2)");
+    expect(
+      buildOperatorDigestEmail({
+        to: "drift@theta.test",
+        feedback: [],
+        verificationRequests: [],
+        illegalReports: [{ subject: "comment", category: "other" }],
+      }).subject,
+    ).toBe("Theta: 1 anmeldelse af ulovligt indhold");
   });
 
   /** A member with no name is still somebody the operator can answer. */
