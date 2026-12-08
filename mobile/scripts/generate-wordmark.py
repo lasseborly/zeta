@@ -22,9 +22,10 @@ TRACK = -0.025 * SIZE
 STOPS = [(0.0, (0x63, 0x66, 0xF1)), (0.5, (0xA8, 0x55, 0xF7)), (1.0, (0xEC, 0x48, 0x99))]
 
 # The unofficial build cannot embed Neureal (a licensed ECAL face, not ours
-# to ship) and its source is not even in the public repo. Inter SemiBold is
-# OFL and ships in the app anyway — the wordmark is drawn in that.
-NEUREAL = "assets/fonts/Inter-SemiBold.ttf"
+# to ship) and its source is not even in the public repo. Atkinson Hyperlegible
+# Next (SIL OFL 1.1, Braille Institute) is the wordmark face: legibility is
+# the point of this fork. Its glyphs ship in assets/fonts/.
+NEUREAL = "assets/fonts/Atkinson-SemiBold.otf"
 
 with tempfile.NamedTemporaryFile(suffix=".ttf") as ttf:
     t = TTFont(NEUREAL)
