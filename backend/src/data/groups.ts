@@ -2692,14 +2692,15 @@ export async function listGroupPointsPage(
 }
 
 /**
- * THE MEMBER LIST, cursor-paged on `(joined_at DESC NULLS LAST, id DESC)` —
- * the ordering `listMembers` already had, which is why the keyset is
- * expressible without changing what the screen shows.
+ * THE MEMBER LIST: admins, then moderators, then members (a role RANK,
+ * ascending), each cursor-paged on `(joined_at DESC NULLS LAST, id DESC)`.
  *
- * `NULLS LAST` is spelled `coalesce(joined_at, '-infinity')` so the whole
- * thing is ONE row-value comparison; drizzle/0017 carries the matching index.
- * `avatarFirst` (OSO-765) puts a has-no-picture flag in front of it, which
- * that index does not cover — see the note at the sort below.
+ * `NULLS LAST` is spelled `coalesce(joined_at, '-infinity')` so the tail of
+ * the keyset is ONE row-value comparison; drizzle/0186 carries the matching
+ * index, with the rank's CASE spelled exactly as below. `avatarFirst`
+ * (OSO-765) puts a has-no-picture flag in the rank's place, which no index
+ * covers — see the note at the sort below. The rank can change mid-scroll (a
+ * promotion), which skips or repeats that one person; harmless for a list.
  * A PENDING applicant has no `joined_at`, so the admin queue is exactly the
  * rows this expression pushes to the end.
  *
@@ -2743,19 +2744,21 @@ export async function listMembersPage(
   if (query.role) conditions.push(eq(memberships.role, query.role));
 
   const sortExpr = sql`COALESCE(${memberships.joinedAt}, '-infinity'::timestamptz)`;
-  // `avatarFirst` leads with "has no picture", ascending, in the cursor's
-  // `unpinned` slot — the group feed's pinned-first keyset, same shape. The
-  // default order leaves the slot a constant `true` and its SQL untouched.
-  // Kept simple: sorts the group's whole roster to take eight; fine at today's
-  // group sizes, an index on the flag if a group reaches thousands.
-  const flag = sql`(${users.avatarUploadId} IS NULL)`;
+  // A leading RANK, ascending, before the newest-joined-first order: the
+  // ROLE by default — admins, then moderators, then members, so the people
+  // who run the group head the list — or, under `avatarFirst`, "has no
+  // picture", for the group header's row of faces. The role's CASE is
+  // drizzle/0186's index expression: change both or neither. `avatarFirst`
+  // sorts the group's whole roster to take eight; fine at today's group
+  // sizes, an index on the flag if a group reaches thousands.
+  const rank = query.avatarFirst
+    ? sql<number>`(${users.avatarUploadId} IS NULL)::int`
+    : sql<number>`(CASE ${memberships.role} WHEN 'admin' THEN 0 WHEN 'moderator' THEN 1 ELSE 2 END)`;
   if (input.after) {
     const after = input.after;
-    const keyset = sql`(${sortExpr}, ${memberships.id}) < (${after.key}::timestamptz, ${after.id})`;
+    const afterRank = after.rank ?? 0;
     conditions.push(
-      query.avatarFirst
-        ? sql`((${flag} AND NOT ${after.unpinned}) OR (${flag} = ${after.unpinned} AND ${keyset}))`
-        : keyset,
+      sql`(${rank} > ${afterRank} OR (${rank} = ${afterRank} AND (${sortExpr}, ${memberships.id}) < (${after.key}::timestamptz, ${after.id})))`,
     );
   }
 
@@ -2763,13 +2766,13 @@ export async function listMembersPage(
     .select({
       ...membershipColumns(ctx.viewer.id),
       sortKey: sql<string>`${sortExpr}::text`,
-      unpinned: query.avatarFirst ? sql<boolean>`${flag}` : sql<boolean>`true`,
+      rank,
     })
     .from(memberships)
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(and(...conditions))
-    .orderBy(...(query.avatarFirst ? [flag] : []), sql`${sortExpr} DESC`, desc(memberships.id))
-    .limit(input.limit + 1)) as Array<MembershipRow & { sortKey: string; unpinned: boolean }>;
+    .orderBy(rank, sql`${sortExpr} DESC`, desc(memberships.id))
+    .limit(input.limit + 1)) as Array<MembershipRow & { sortKey: string; rank: number }>;
 
   const hasMore = rows.length > input.limit;
   const page = hasMore ? rows.slice(0, input.limit) : rows;
@@ -2779,7 +2782,7 @@ export async function listMembersPage(
     rows: page as MembershipRow[],
     hasMore,
     last: tail
-      ? { unpinned: tail.unpinned, key: timestampKey(tail.sortKey), id: tail.id }
+      ? { unpinned: true, rank: Number(tail.rank), key: timestampKey(tail.sortKey), id: tail.id }
       : null,
   };
 }

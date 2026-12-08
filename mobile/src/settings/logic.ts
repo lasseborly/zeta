@@ -294,6 +294,66 @@ export function mitidRefusal(rec: MitidFlowRecord | null, state: string | undefi
   return rec.earlier?.some((e) => e.state === state && flowLive(e.startedAt, nowMs)) ? null : "stateMismatch";
 }
 
+/** When the server made a state (`app.<seconds, base36>.<random>`), in ms; null for any other shape. */
+const stateMadeAt = (state: string | undefined) => {
+  const m = state?.match(/^app\.([0-9a-z]+)\./);
+  return m ? parseInt(m[1]!, 36) * 1000 : null;
+};
+
+/**
+ * ANDROID: A LINK FROM AN OLDER ATTEMPT'S TAB (THETA-MOBILE-12, 2026-12-08).
+ * While the first attempt's tab is open, a new tap on MitID only brings that
+ * tab back (expo-web-browser's proxy has a task of its own): the new attempt's
+ * page never loads, and what the member does there answers the OLD state, often
+ * outside `earlier` (five taps on, or once that attempt was answered). What the
+ * session does with such a link (the link itself closes that tab: expo-web-browser's
+ * `onNewIntent` finishes the proxy's task):
+ * - "asIs": Idura's error, as the flow's own (a cancel is the member's choice);
+ * - "exchange": a code not used yet, within the server's 15 minutes: it decides;
+ * - "again": a code already used (`taken`), or past them: MitID once more, in a new tab;
+ * - null: no older attempt of this flow (a newer state, another shape): refused as before.
+ */
+export function mitidOlderLink(
+  rec: MitidFlowRecord,
+  back: ReturnType<typeof mitidReturn>,
+  taken: readonly string[],
+  nowMs: number,
+): "asIs" | "exchange" | "again" | null {
+  const linkAt = stateMadeAt(back.state);
+  const flowAt = stateMadeAt(rec.state);
+  if (linkAt === null || flowAt === null || linkAt > flowAt) return null;
+  if ("reason" in back) return "asIs";
+  // Its age now: how much older than the flow's state (the server's clock), plus the flow's age (the phone's).
+  return taken.includes(back.state) || flowAt - linkAt + (nowMs - rec.startedAt) >= MITID_FLOW_MS ? "again" : "exchange";
+}
+
+/**
+ * WHAT A RETURN LINK WAS, BESIDE THE FLOW IT CAME TO (THETA-MOBILE-12,
+ * 2026-12-08): a refusal's report and every link's breadcrumb, so the next
+ * refusal says where its link came from. `linkVsFlowS` is by the server's
+ * clock on both sides: below 0 an older attempt's link, above 0 a newer one
+ * (the record lost or overwritten); `linkAgeS` is by the phone's clock. No code, no state, nothing about the member.
+ */
+export function mitidLinkDetail(rec: MitidFlowRecord | null, url: string, userId: number | undefined, nowMs: number) {
+  const back = mitidReturn(url);
+  const state = back.state;
+  const linkAt = stateMadeAt(state);
+  const flowAt = stateMadeAt(rec?.state);
+  const earlier = rec?.earlier ?? [];
+  return {
+    link: "code" in back ? "code" : `error:${back.reason}`,
+    linkPath: url.split(/[?#]/)[0],
+    linkHasState: state !== undefined,
+    linkHasCode: /[?&]code=[^&#]/.test(url),
+    linkAgeS: linkAt === null ? null : Math.round((nowMs - linkAt) / 1000),
+    linkVsFlowS: linkAt === null || flowAt === null ? null : Math.round((linkAt - flowAt) / 1000),
+    flow: !rec ? "none" : rec.userId !== userId ? "otherUser" : flowLive(rec.startedAt, nowMs) ? "live" : "expired",
+    flowAgeS: rec ? Math.round((nowMs - rec.startedAt) / 1000) : null,
+    earlier: earlier.length,
+    linkIsEarlier: earlier.some((e) => e.state === state),
+  };
+}
+
 /**
  * The attempts a new flow keeps answering: the one it replaces, unless that one is another
  * member's, past 15 minutes or already made its outcome, and that one's own earlier ones still live.

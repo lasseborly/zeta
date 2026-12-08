@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { defineMessages } from "../core";
 
 /** `FeedbackButton`: the feedback button and its dialog. */
@@ -31,6 +32,10 @@ export default defineMessages({
     discard: "Kassér",
     keepWriting: "Skriv videre",
     sendClientInfo: (info: string) => `Send teknisk info med: ${info}`,
+    // The way to help that is not feedback: the FAQ, the guide and the support mail. Nodes arrive keyed.
+    help: (faq: ReactNode, guide: ReactNode, mail: ReactNode): ReactNode[] => ["Har du et spørgsmål? Se ", faq, " og ", guide, ", eller skriv til ", mail, "."],
+    faqLink: "ofte stillede spørgsmål",
+    guideLink: "brugervejledningen",
   },
   en: {
     imageUploadFailed: "Couldn't upload the image. Please try again.",
@@ -61,6 +66,9 @@ export default defineMessages({
     discard: "Discard",
     keepWriting: "Keep writing",
     sendClientInfo: (info) => `Send technical info along: ${info}`,
+    help: (faq, guide, mail) => ["Got a question? See the ", faq, " and the ", guide, ", or write to ", mail, "."],
+    faqLink: "FAQ",
+    guideLink: "user guide",
   },
   kl: {
     imageUploadFailed: "Asseq ikkunneqarsinnaanngilaq. Misileeqqigit.",
@@ -91,5 +99,10 @@ export default defineMessages({
     discard: "Igiguk",
     keepWriting: "Allannerit nangiguk",
     sendClientInfo: (info) => `Paasissutissat teknikkimut tunngasut ilanngullugit nassiukkit: ${info}`,
+    // Not yet translated: Greenlandic readers see the Danish (`klPending` below).
+    help: (faq, guide, mail) => ["Har du et spørgsmål? Se ", faq, " og ", guide, ", eller skriv til ", mail, "."],
+    faqLink: "ofte stillede spørgsmål",
+    guideLink: "brugervejledningen",
   },
+  klPending: ["help", "faqLink", "guideLink"],
 });

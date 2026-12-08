@@ -10,6 +10,7 @@ export * as authRepo from "./auth.ts";
 export * as personalInvitesRepo from "./personal-invites.ts";
 export * as sessionsRepo from "./sessions.ts";
 export * as identityVerificationRepo from "./identity-verification.ts";
+export * as bannedIdentitiesRepo from "./banned-identities.ts";
 export * as groupsRepo from "./groups.ts";
 export * as groupRulesRepo from "./group-rules.ts";
 export * as groupCreationRepo from "./group-creation.ts";

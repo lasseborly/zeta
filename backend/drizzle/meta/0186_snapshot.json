@@ -1,5 +1,5 @@
 {
-  "id": "d9b010ac-c83d-4388-b845-d9b1f04ce911",
+  "id": "16e6dc4c-1bd0-4e62-9102-f8997f3696bd",
   "prevId": "a53eedd9-4400-4717-993d-0f87ef1cf342",
   "version": "7",
   "dialect": "postgresql",
@@ -11262,12 +11262,6 @@
         },
         "label": {
           "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "message": {
-          "name": "message",
           "type": "text",
           "primaryKey": false,
           "notNull": false
