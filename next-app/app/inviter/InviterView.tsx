@@ -26,6 +26,7 @@ import m from "@/lib/i18n/messages/inviter";
 import qr from "@/lib/i18n/messages/cQr";
 import { Loader, useLoadGate } from "@/components/ui/Loading";
 import { cn } from "@/components/ui/cn";
+import { SWITCH_TRACK_ON } from "@/components/ui/Switch";
 
 // Loaded on the first press: the QR encoder is not worth carrying on every visit (OSO-1543).
 const QrDialog = dynamic(() => import("@/components/QrDialog").then((mod) => mod.QrDialog), { ssr: false });
@@ -325,7 +326,7 @@ function SwitchLook({ on }: { on: boolean }) {
       aria-hidden
       className={cn(
         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors",
-        on ? "bg-violet-600" : "bg-[#858d9a] dark:bg-[#6b7280]",
+        on ? SWITCH_TRACK_ON : "bg-[#858d9a] dark:bg-[#6b7280]",
         "forced-colors:forced-color-adjust-none forced-colors:outline forced-colors:outline-[color:ButtonText]",
         on ? "forced-colors:bg-[color:Highlight]" : "forced-colors:bg-[color:Canvas]",
       )}
