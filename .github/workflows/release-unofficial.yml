@@ -201,11 +201,13 @@ jobs:
           {
             echo "Zeta ${TAG} (unofficial) - an unofficial build by @lasseborly."
             echo
-            echo "**This APK is NOT built, signed or endorsed by the Theta project.**"
-            echo "It is the same app with the third-party US Cloud Act services"
-            echo "(Firebase push, Sentry, EAS) removed - notifications arrive in the"
-            echo "app's bell only; there is no crash reporting. Built from commit"
-            "\`${GITHUB_SHA}\`, signed with lasseborly's own key (not Theta's)."
+            echo "**Zeta is NOT built, signed or endorsed by the Theta project**"
+            echo "(theta.dk / Os & Data FMBA). It is the same app - the code is"
+            echo "Theta's, AGPL - under a different name and logo (zeta), with the"
+            echo "third-party US Cloud Act services (Firebase push, Sentry, EAS)"
+            echo "removed: notifications arrive in the app's bell only, and there"
+            echo "is no crash reporting. Built from commit ${GITHUB_SHA},"
+            echo "signed with lasseborly's own key, not Theta's."
             echo
             echo "Sideload and verify:"
             echo
