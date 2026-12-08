@@ -489,7 +489,7 @@ function SignupForm() {
                 )}
               </Field>
             </div>
-            <p className="text-xs font-light text-foreground">
+            <p className="text-xs font-normal text-foreground">
               {t.realNameHint}
             </p>
             <Field label={t.email} error={fieldError("email")}>

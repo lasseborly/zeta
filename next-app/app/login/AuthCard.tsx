@@ -174,8 +174,8 @@ export const AUTH_SMALL_WORDMARK =
 
 /** A step's heading — the page's h1 (the frame's Heading/Page: Inter Bold 24/32). */
 export const AUTH_HEADING = "text-2xl font-bold text-foreground outline-none";
-/** The line under it (Body/Small: Inter Light 14/20). */
-export const AUTH_INTRO = "mt-2 text-sm font-light text-foreground";
+/** The line under it (Body/Small: Inter Regular 14/20). */
+export const AUTH_INTRO = "mt-2 text-sm font-normal text-foreground";
 
 /** A space between 40px and 12px, the first thing to give (`CenteredCard`). */
 export const ROOM = "shrink-[4] basis-10 min-h-3 max-h-10 w-full";
