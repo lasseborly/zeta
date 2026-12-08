@@ -160,9 +160,6 @@
             "./assets/fonts/Inter-SemiBoldItalic.ttf",
             "./assets/fonts/Inter-Bold.ttf",
             "./assets/fonts/Inter-BoldItalic.ttf",
-            "./assets/fonts/Atkinson-SemiBold.otf",
-            "./assets/fonts/Atkinson-Bold.otf",
-            "./assets/fonts/Atkinson-Regular.otf",
             "./assets/fonts/Neureal-Regular.otf"
           ]
         }
