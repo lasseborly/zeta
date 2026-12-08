@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { MessagesIcon } from "@/components/HeaderIcons";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/invitations";
+import { PAGE_TITLE } from "@/components/ui/PageHeader";
 
 /**
  * THE GROUP INVITATION PAGES, UNDER THE SITE'S TOP BAR (2026-12-02).
@@ -39,7 +40,7 @@ export function InvitationShell({ children, title }: { children: ReactNode; titl
 export function InvitationMessage({ heading, children }: { heading: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 text-center">
-      <h1 className="text-2xl font-bold text-foreground">{heading}</h1>
+      <h1 className={PAGE_TITLE}>{heading}</h1>
       {children && <p className="text-sm text-muted-foreground">{children}</p>}
     </div>
   );
@@ -91,7 +92,7 @@ function InvitedTo({ name, inviter }: { name: string; inviter: Inviter | null | 
   const t = useT(m);
   return (
     <>
-      <h1 className="text-2xl font-bold text-foreground text-center">
+      <h1 className={`${PAGE_TITLE} text-center`}>
         {t.youAreInvitedTo}{" "}
         <br />
         {name}
