@@ -174,7 +174,6 @@ export function GroupNotificationBell({
     return () => observer.disconnect();
   }, [popover]);
 
-
   /**
    * THE SETTING, IN WORDS — OSO-546. The glyph has three states and the
    * switches many combinations, so the button also SAYS which one it is
@@ -191,7 +190,6 @@ export function GroupNotificationBell({
   const bellLabel = summary
     ? t.fromTheGroupWithSummary(summaryLabel(summary, locale))
     : t.fromTheGroup;
-
 
   return (
     <div className="relative" ref={panelRef}>
