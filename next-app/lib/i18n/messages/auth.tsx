@@ -126,6 +126,24 @@ export default defineMessages({
       </>
     ),
     signupCodeInvalid: "Koden er forkert eller udløbet. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode.",
+    // Why the code was refused (2026-12-08): the 401's `fields[0].code`. Unknown or missing: `signupCodeInvalid`.
+    signupCodeWrong: "Koden passer ikke. Tjek de 6 cifre, og prøv igen.",
+    signupCodeExpired: "Koden er udløbet. Tryk 'Send igen' for at få en ny.",
+    signupCodeReplaced:
+      "Der er bedt om en ny kode til adressen i et andet vindue eller på en anden enhed. Brug koden der, eller tryk 'Send igen' her.",
+    signupCodeTooManyTries: "For mange forkerte forsøg. Tryk 'Send igen' for at få en ny kode.",
+    /** After "Send igen": the same window's earlier codes still work (backend signup-requests.ts). */
+    signupNewCodeSent: (minutes: number) =>
+      `Ny kode sendt. Koderne fra de tidligere mails virker også stadig i ${minutes} minutter.`,
+    /** "Send igen" waits a minute between mails: the seconds left, beside it (not read aloud). */
+    resendIn: (seconds: number) => `(${seconds} s)`,
+    /** "Send igen" after a reload: the password is never kept, so the form asks for it again. */
+    signupPasswordAgain: "Skriv din adgangskode igen for at få en ny kode.",
+    signupCodeHelp: (mail: LinkFn, address: string): ReactNode => (
+      <>
+        Problemer med koden? {mail(`Skriv til ${address}`)}
+      </>
+    ),
     creatingAccount: "Opretter konto...",
     /** OSO-1390: under every Opret konto (`SignupPrivacyNote`). Information, not a consent: no checkbox. */
     /** The terms of use link first, then the privacy policy (OSO-1390). */
@@ -272,6 +290,15 @@ export default defineMessages({
     openSignupIntro: "Create an account to join in. You choose which groups you want to be part of.",
     signupCodeSent: (email) => <>We&apos;ve sent an email to {email} with a six-digit code. Enter it here to finish your account.</>,
     signupCodeInvalid: "The code is wrong or has expired. If you got more than one email, use the code from the newest. Otherwise ask for a new one.",
+    signupCodeWrong: "That code doesn't match. Check the 6 digits and try again.",
+    signupCodeExpired: "The code has expired. Press 'Send again' to get a new one.",
+    signupCodeReplaced:
+      "A new code for this address was asked for in another window or on another device. Use the code there, or press 'Send again' here.",
+    signupCodeTooManyTries: "Too many wrong tries. Press 'Send again' to get a new code.",
+    signupNewCodeSent: (minutes) => `New code sent. The codes from the earlier emails still work for ${minutes} minutes too.`,
+    resendIn: (seconds) => `(${seconds} s)`,
+    signupPasswordAgain: "Enter your password again to get a new code.",
+    signupCodeHelp: (mail, address) => <>Trouble with the code? {mail(`Write to ${address}`)}</>,
     creatingAccount: "Creating account…",
     privacyNote: (policy, terms) => (
       <>
@@ -387,6 +414,16 @@ export default defineMessages({
     openSignupIntro: "Peqataaniaruit kontomik pilersitsigit. Eqimattat sorliit peqataaffigerusunnerlugit nammineq aalajangissavat.",
     signupCodeSent: (email) => <>E-mailimik kodimik kisitsisinik arfinilinnik imalimmik uunga nassiussaqarpugut: {email}. Kontot naammassiniarlugu kodi maani allaguk.</>,
     signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. E-mailit arlallit tigusimagukkit kodi nutaanerpaami allassimasoq atoruk. Taamaanngippat kodimik nutaamik qinnuteqarit.",
+    // Unreviewed Greenlandic drafts (2026-12-08): klPending, so readers get the Danish.
+    signupCodeWrong: "Kodi naleqqutinngilaq. Kisitsisit 6-it misissukkit misileeqqillutillu.",
+    signupCodeExpired: "Kodi atorunnaarpoq. Nutaamik pissarsiniaruit 'Nassiuteqqiguk' tooruk.",
+    signupCodeReplaced:
+      "Najugaq una atorlugu kodi nutaaq igalaami allami imaluunniit atortumi allami qinnutigineqarpoq. Kodi tassani atoruk, imaluunniit maani 'Nassiuteqqiguk' tooruk.",
+    signupCodeTooManyTries: "Kukkusumik misiliivallaarputit. Kodi nutaaq pissarsiarniarlugu 'Nassiuteqqiguk' tooruk.",
+    signupNewCodeSent: (minutes) => `Kodi nutaaq nassiunneqarpoq. Kodit e-mailini siusinnerusuni minuttini ${minutes}-ini suli atorsinnaapput.`,
+    resendIn: (seconds) => `(${seconds} s)`,
+    signupPasswordAgain: "Kodi nutaaq pissarsiarniarlugu isissutissat allaqqiguk.",
+    signupCodeHelp: (mail, address) => <>Kodimut ajornartorsiorpit? {mail(`${address}-mut allagit`)}</>,
     creatingAccount: "Konto pilersinneqarpoq…",
     privacyNote: (policy, terms) => (
       <>
@@ -470,5 +507,7 @@ export default defineMessages({
     "pitchHeadline", "privacyNote", "signedInAsOther", "signupCodeSent",
     "askCodeIntro",
     "signupCodeInvalid",
+    "signupCodeWrong", "signupCodeExpired", "signupCodeReplaced", "signupCodeTooManyTries",
+    "signupNewCodeSent", "signupPasswordAgain", "signupCodeHelp",
   ],
 });
