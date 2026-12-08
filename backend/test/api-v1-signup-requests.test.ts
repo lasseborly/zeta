@@ -118,7 +118,8 @@ describe("POST /signup-requests", () => {
     expect(new Set(sentKeys).size).toBe(3);
 
     expect(outbox.all.map((m) => m.kind)).toEqual(["signup_code", "signup_code", "signup_code"]);
-    const subjects = new Set(outbox.all.map((m) => m.subject));
+    // The same subject but for the send time (one minute may turn between them).
+    const subjects = new Set(outbox.all.map((m) => m.subject.replace(/\(kl\. \d\d\.\d\d\)$/, "")));
     expect(subjects.size).toBe(1);
     expect(lastMail(fresh).subject).not.toContain(codeFor(fresh));
 
@@ -163,7 +164,7 @@ describe("POST /signup-requests", () => {
     }
   });
 
-  it("lets only the newest mail's code work", async () => {
+  it("lets only the newest mail's code work when the form is sent again without the key", async () => {
     const email = `${uniq("igen")}@example.test`;
     await submit(form(email));
     const first = codeFor(email);
@@ -171,6 +172,82 @@ describe("POST /signup-requests", () => {
     const second = codeFor(email);
     if (first !== second) expect((await redeemCode(email, first)).statusCode).toBe(401);
     expect((await redeemCode(email, second)).statusCode).toBe(200);
+  });
+
+  it("keeps the same browser's earlier code working when it sends its key again (Send igen)", async () => {
+    const email = `${uniq("sammevindue")}@example.test`;
+    await submit(form(email));
+    const key = keys.get(email)!;
+    const first = codeFor(email);
+    const again = await submit(form(email, { request: key }));
+    expect(again.statusCode).toBe(202);
+    // The same key back: the page needs nothing new.
+    expect(again.json().data.request).toBe(key);
+    const second = codeFor(email);
+    // The FIRST mail's code still works with it.
+    expect((await redeemCode(email, first, key)).statusCode).toBe(200);
+    // And spent every code of the key: the second does nothing more.
+    expect((await redeemCode(email, second, key)).statusCode).toBe(401);
+  });
+
+  it("answers a key the address has no live request for with a new key, and stops the earlier codes", async () => {
+    const email = `${uniq("fremmednoegle")}@example.test`;
+    await submit(form(email));
+    const mine = keys.get(email)!;
+    const first = codeFor(email);
+    // A key from another address, or made up: ignored.
+    const other = `${uniq("anden")}@example.test`;
+    await submit(form(other));
+    const res = await submit(form(email, { request: keys.get(other)! }));
+    expect(res.statusCode).toBe(202);
+    const fresh = res.json().data.request as string;
+    expect(fresh).not.toBe(mine);
+    expect(fresh).not.toBe(keys.get(other));
+    const second = codeFor(email);
+    // The answer has the same shape as any other.
+    expect(Object.keys(res.json().data)).toEqual(["request"]);
+    const old = await redeemCode(email, first, mine);
+    expect(old.statusCode).toBe(401);
+    expect(old.json().error.fields[0].code).toBe("replaced");
+    expect((await redeemCode(email, second, fresh)).statusCode).toBe(200);
+  });
+
+  it("lets another browser's request (another key) stop this one's codes", async () => {
+    const email = `${uniq("toevinduer")}@example.test`;
+    await submit(form(email));
+    const mine = keys.get(email)!;
+    const myCode = codeFor(email);
+    await submit(form(email, { request: mine }));
+    // Another window: no key, or its own.
+    await submit(form(email));
+    const theirs = keys.get(email)!;
+    expect(theirs).not.toBe(mine);
+    const res = await redeemCode(email, myCode, mine);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.fields[0].code).toBe("replaced");
+    expect((await redeemCode(email, codeFor(email), theirs)).statusCode).toBe(200);
+  });
+
+  it("keeps at most three live codes per key", async () => {
+    const email = `${uniq("tre")}@example.test`;
+    await submit(form(email));
+    const key = keys.get(email)!;
+    const codes = [codeFor(email)];
+    for (let i = 0; i < 3; i++) {
+      resetAuthRateLimits();
+      await submit(form(email, { request: key }));
+      codes.push(codeFor(email));
+    }
+    const [row] = await admin<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM signup_requests WHERE email = ${email} AND confirmed_at IS NULL`;
+    expect(row!.n).toBe(3);
+    // The first of four is gone; were it the same six digits as a live one, it would still match.
+    if (!codes.slice(1).includes(codes[0]!)) {
+      const res = await redeemCode(email, codes[0]!, key);
+      expect(res.statusCode).toBe(401);
+      expect(res.json().error.fields[0].code).toBe("wrong");
+    }
+    expect((await redeemCode(email, codes[1]!, key)).statusCode).toBe(200);
   });
 });
 
@@ -233,7 +310,7 @@ describe("POST /signup-requests/redeem-code", () => {
     expect(await hashOf(user!.password_hash!, PASSWORD)).toBe(true);
   });
 
-  it("answers every refusal alike: no request, a wrong code, an expired code", async () => {
+  it("answers every refusal with the one 401, and says why in `fields` from the requests alone", async () => {
     const nobody = await redeemCode(`${uniq("ingen")}@example.test`, "123456");
     const email = `${uniq("forkert")}@example.test`;
     await submit(form(email));
@@ -242,19 +319,85 @@ describe("POST /signup-requests/redeem-code", () => {
     await admin`UPDATE signup_requests SET code_expires_at = now() - interval '1 second' WHERE email = ${email}`;
     const expired = await redeemCode(email, code);
 
-    expect([nobody, wrongOne, expired].map((r) => r.statusCode)).toEqual([401, 401, 401]);
-    expect(new Set([nobody, wrongOne, expired].map((r) => strip(r.body))).size).toBe(1);
-    expect(nobody.json().error.code).toBe("invalidCredentials");
+    const answers = [nobody, wrongOne, expired];
+    expect(answers.map((r) => r.statusCode)).toEqual([401, 401, 401]);
+    expect(answers.map((r) => r.json().error.code)).toEqual(["invalidCredentials", "invalidCredentials", "invalidCredentials"]);
+    // The top message is the one older clients already show.
+    expect(new Set(answers.map((r) => r.json().error.message)).size).toBe(1);
+    expect(answers.map((r) => r.json().error.fields)).toEqual([
+      [{ path: "code", code: "expired", message: "Koden er udløbet. Tryk 'Send igen' for at få en ny." }],
+      [{ path: "code", code: "wrong", message: "Koden passer ikke. Tjek de 6 cifre, og prøv igen." }],
+      [{ path: "code", code: "expired", message: "Koden er udløbet. Tryk 'Send igen' for at få en ny." }],
+    ]);
     expect(await userByEmail(email)).toBeUndefined();
   });
 
-  it("spends the code on the fifth wrong guess", async () => {
+  it("says the same for an address with an account and one without: the reasons never read accounts", async () => {
+    const member = await createUser({ name: "Har Konto" });
+    const answers = [];
+    for (const email of [member.email.toLowerCase(), `${uniq("uden")}@example.test`]) {
+      await submit(form(email));
+      const code = codeFor(email);
+      answers.push(await redeemCode(email, wrong(code)));
+      // A key of its own but a stranger's guess at the address: nothing to tell.
+      answers.push(await redeemCode(email, code, "en-fremmeds-noegle"));
+    }
+    expect(answers.map((r) => r.json().error.fields[0].code)).toEqual(["wrong", "expired", "wrong", "expired"]);
+    expect(new Set(answers.map((r) => strip(r.body))).size).toBe(2);
+  });
+
+  it("spends the code on the fifth wrong guess, and says too many tries", async () => {
     const email = `${uniq("gaet")}@example.test`;
     await submit(form(email));
     const code = codeFor(email);
-    for (let i = 0; i < 5; i++) expect((await redeemCode(email, wrong(code))).statusCode).toBe(401);
-    expect((await redeemCode(email, code)).statusCode).toBe(401);
+    const reasons: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const res = await redeemCode(email, wrong(code));
+      expect(res.statusCode).toBe(401);
+      reasons.push(res.json().error.fields[0].code);
+    }
+    expect(reasons).toEqual(["wrong", "wrong", "wrong", "wrong", "tooManyTries"]);
+    const after = await redeemCode(email, code);
+    expect(after.statusCode).toBe(401);
+    expect(after.json().error.fields[0].code).toBe("tooManyTries");
     expect(await userByEmail(email)).toBeUndefined();
+  });
+
+  it("counts wrong guesses per key, across its live codes: five spend all of them", async () => {
+    const email = `${uniq("noeglebudget")}@example.test`;
+    await submit(form(email));
+    const key = keys.get(email)!;
+    const first = codeFor(email);
+    await submit(form(email, { request: key }));
+    const second = codeFor(email);
+    const bad = ["000000", "111111", "222222", "333333", "444444", "555555", "666666"].filter(
+      (c) => c !== first && c !== second,
+    );
+    for (let i = 0; i < 5; i++) await redeemCode(email, bad[i]!, key);
+    const res = await redeemCode(email, first, key);
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error.fields[0].code).toBe("tooManyTries");
+    expect((await redeemCode(email, second, key)).statusCode).toBe(401);
+    const [row] = await admin<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM signup_requests WHERE email = ${email} AND code_hash IS NOT NULL`;
+    expect(row!.n).toBe(0);
+    // "Send igen" with the key mails a code that works.
+    resetAuthRateLimits();
+    expect((await submit(form(email, { request: key }))).json().data.request).toBe(key);
+    expect((await redeemCode(email, codeFor(email), key)).statusCode).toBe(200);
+  });
+
+  it("signs up with the newest request's name and password when an older mail's code is typed", async () => {
+    const email = `${uniq("nyeste")}@example.test`;
+    await submit(form(email, { firstName: "Gammel", password: "den-gamle-kode-1" }));
+    const key = keys.get(email)!;
+    const older = codeFor(email);
+    await submit(form(email, { firstName: "Ny", request: key, password: "den-nye-kode-22" }));
+    expect((await redeemCode(email, older, key)).statusCode).toBe(200);
+    const user = (await userByEmail(email))!;
+    expect(user.first_name).toBe("Ny");
+    expect(await hashOf(user.password_hash!, "den-nye-kode-22")).toBe(true);
+    expect(await hashOf(user.password_hash!, "den-gamle-kode-1")).toBe(false);
   });
 
   it("refuses codes for an address after ten wrong in a day, a new request's too", async () => {
@@ -265,7 +408,9 @@ describe("POST /signup-requests/redeem-code", () => {
     for (let i = 0; i < 5; i++) await redeemCode(email, wrong(codeFor(email)));
     await submit(form(email));
     resetAuthRateLimits();
-    expect((await redeemCode(email, codeFor(email))).statusCode).toBe(401);
+    const capped = await redeemCode(email, codeFor(email));
+    expect(capped.statusCode).toBe(401);
+    expect(capped.json().error.fields[0].code).toBe("tooManyTries");
 
     // A day later the window has rolled.
     await admin`UPDATE signup_requests SET created_at = now() - interval '25 hours' WHERE email = ${email} AND failed_attempts > 0`;

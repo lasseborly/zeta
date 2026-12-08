@@ -3938,6 +3938,11 @@
             "type": "string",
             "minLength": 10,
             "maxLength": 200
+          },
+          "request": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
           }
         },
         "required": [
@@ -4678,6 +4683,10 @@
               "groupCreationHeld",
               "userNotEligible",
               "invalidCredentials",
+              "wrong",
+              "expired",
+              "replaced",
+              "tooManyTries",
               "clientHeaderRequired",
               "notFound",
               "conflict",
@@ -4805,6 +4814,10 @@
               "groupCreationHeld",
               "userNotEligible",
               "invalidCredentials",
+              "wrong",
+              "expired",
+              "replaced",
+              "tooManyTries",
               "clientHeaderRequired",
               "notFound",
               "conflict",
@@ -69078,7 +69091,7 @@
     "/signup-requests": {
       "post": {
         "summary": "Opret en konto uden invitation: send koden.",
-        "description": "Open sign-up (2026-11-27). Stores the name, the address and the password's hash, and mails the address a 6-digit code for `POST /signup-requests/redeem-code`. NO ACCOUNT IS CREATED HERE, and the answer is 202 for EVERY address, at the same floor, with the same mail: nothing says whether the address has an account. `data.request` is a random key for this browser: the code is spent only with it. Sending it again makes the address's earlier codes stop working. Rate limited per origin (60 an hour) and per address (5 an hour).",
+        "description": "Open sign-up (2026-11-27). Stores the name, the address and the password's hash, and mails the address a 6-digit code for `POST /signup-requests/redeem-code`. NO ACCOUNT IS CREATED HERE, and the answer is 202 for EVERY address, at the same floor, with the same mail: nothing says whether the address has an account. `data.request` is a random key for this browser: the code is spent only with it. Sending the form again stops the address's earlier codes — unless the body's `request` is the key of a live request for the address (\"Send igen\" from the same browser): then the answer is that same key, and its earlier codes keep working, the newest three at most. Rate limited per origin (60 an hour) and per address (5 an hour).",
         "requestBody": {
           "required": true,
           "content": {
@@ -69232,7 +69245,7 @@
     "/signup-requests/redeem-code": {
       "post": {
         "summary": "Opret kontoen med koden fra mailen, og log ind.",
-        "description": "The open sign-up's code, typed back with the address it was sent to and the `request` key the form's 202 gave this browser, checked against that request, which must be the address's newest. A new address gets an ACTIVE account with the form's name and password; a never-activated one is activated and takes the password; an existing active one is signed in and its password is left alone. Answers the session. EVERY refusal is the same 401 `invalidCredentials`: no request, an expired or spent code, a wrong code, too many wrong codes today. Five wrong guesses spend a code; ten in 24 hours refuse codes for the address until the window rolls. No account is looked at before the code matches.",
+        "description": "The open sign-up's code, typed back with the address it was sent to and the `request` key the form's 202 gave this browser, checked against that key's live requests (up to three: \"Send igen\" keeps the earlier codes). A match spends all of them and uses the NEWEST one's name and password. A new address gets an ACTIVE account with them; a never-activated one is activated and takes the password; an existing active one is signed in and its password is left alone. Answers the session. EVERY refusal is the same 401 `invalidCredentials`, with `fields: [{path: \"code\", code}]` saying why: `wrong`, `expired` (or no request for the key), `replaced` (a newer request for the address from another key) or `tooManyTries`. Five wrong guesses across a key's codes spend them all; ten in 24 hours refuse codes for the address until the window rolls. The reasons come from the requests alone: no account is looked at before the code matches.",
         "requestBody": {
           "required": true,
           "content": {

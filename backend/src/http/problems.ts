@@ -122,6 +122,17 @@ const CATALOGUE = {
   groupCreationHeld: 403,
   userNotEligible: 403,
   invalidCredentials: 401,
+  /**
+   * FIELD-LEVEL ONLY, under `invalidCredentials` (2026-12-08): why open
+   * sign-up's code was refused (`fields: [{ path: "code", code }]`,
+   * routes/v1/signup-requests.ts), so the page can say what to do. Read from
+   * the browser's own requests and the address's requests table alone, never
+   * from accounts. A client that knows none of them still has the 401.
+   */
+  wrong: 401,
+  expired: 401,
+  replaced: 401,
+  tooManyTries: 401,
   /** D6: cookie-authenticated mutation with no `X-Theta-Client` / bad Origin. */
   clientHeaderRequired: 403,
 

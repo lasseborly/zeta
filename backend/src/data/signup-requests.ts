@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { signupRequests, users } from "../db/schema/index.ts";
 import type { DataContext } from "./context.ts";
 
@@ -18,41 +18,103 @@ export async function createRequest(ctx: DataContext, row: NewSignupRequest): Pr
 
 /**
  * A NEW REQUEST FROM THE SAME ADDRESS ("Send igen", or the form filled in
- * again): every earlier one stops working, so only the code in the newest
- * mail signs anybody up. Marked, not deleted (`confirmed_at` is "spent or
- * superseded"), so their wrong guesses still count against the address.
+ * again): the earlier ones stop working. `keep`: the key's hash of a request
+ * sent again FROM THE SAME BROWSER (it sent its key along) — that key's live
+ * requests stay, so the code in an earlier mail still works in that window
+ * (`supersedeBeyondNewest` caps how many). Everybody else's stop, so a
+ * stranger's request never stays live beside the owner's. Marked, not deleted
+ * (`confirmed_at` is "spent or superseded"), so their wrong guesses still
+ * count against the address.
  */
-export async function supersedeRequests(ctx: DataContext, email: string): Promise<void> {
+export async function supersedeRequests(ctx: DataContext, email: string, keep?: string): Promise<void> {
   await ctx.tx
     .update(signupRequests)
     .set({ codeHash: null, confirmedAt: new Date() })
-    .where(and(eq(signupRequests.email, email), isNull(signupRequests.confirmedAt)));
+    .where(
+      and(
+        eq(signupRequests.email, email),
+        isNull(signupRequests.confirmedAt),
+        keep === undefined ? undefined : ne(signupRequests.requestTokenHash, keep),
+      ),
+    );
 }
 
 /** Unconfirmed and unexpired. */
 const live = () => and(isNull(signupRequests.confirmedAt), gt(signupRequests.expiresAt, sql`now()`));
 
+/** Whether the address has a live request made with this key (its hash): "Send igen" from the same browser. */
+export async function hasLiveRequest(ctx: DataContext, email: string, requestTokenHash: string): Promise<boolean> {
+  const rows = await ctx.tx
+    .select({ id: signupRequests.id })
+    .from(signupRequests)
+    .where(and(eq(signupRequests.email, email), eq(signupRequests.requestTokenHash, requestTokenHash), live()))
+    .limit(1);
+  return rows.length > 0;
+}
+
 /**
- * The live request this browser made for the address (its key's hash),
- * LOCKED for the rest of the transaction: the one a typed code is checked
- * against. Only the newest request of an address is live (`supersedeRequests`),
- * so somebody else's newer request — their password — leaves this one dead,
- * never takes its place. Concurrent guesses queue on the row, so "five wrong
- * guesses spend it" is a cap (`lockLiveLoginCode`'s reason).
+ * At most `keep` live requests per key: the key's older ones beyond its newest
+ * `keep` are superseded. Each live one is a code a guess is checked against,
+ * so this bounds how much one key's guess can hit.
  */
-export async function lockRequest(
+export async function supersedeBeyondNewest(
   ctx: DataContext,
   email: string,
   requestTokenHash: string,
-): Promise<SignupRequest | null> {
-  const rows = await ctx.tx
+  keep: number,
+): Promise<void> {
+  const mine = and(eq(signupRequests.email, email), eq(signupRequests.requestTokenHash, requestTokenHash), live());
+  const newest = ctx.tx
+    .select({ id: signupRequests.id })
+    .from(signupRequests)
+    .where(mine)
+    .orderBy(desc(signupRequests.id))
+    .limit(keep);
+  await ctx.tx
+    .update(signupRequests)
+    .set({ codeHash: null, confirmedAt: new Date() })
+    .where(and(mine, notInArray(signupRequests.id, newest)));
+}
+
+/**
+ * The live requests this browser made for the address (its key's hash),
+ * NEWEST FIRST and LOCKED for the rest of the transaction: the ones a typed
+ * code is checked against. Another key's newer request supersedes these
+ * (`supersedeRequests`), so somebody else's request — their password — leaves
+ * them dead, never takes their place. Concurrent guesses queue on the rows, so
+ * "five wrong guesses spend them" is a cap (`lockLiveLoginCode`'s reason).
+ */
+export async function lockRequests(
+  ctx: DataContext,
+  email: string,
+  requestTokenHash: string,
+): Promise<SignupRequest[]> {
+  return ctx.tx
     .select()
     .from(signupRequests)
     .where(and(eq(signupRequests.email, email), eq(signupRequests.requestTokenHash, requestTokenHash), live()))
     .orderBy(desc(signupRequests.id))
-    .limit(1)
     .for("update");
-  return rows[0] ?? null;
+}
+
+/**
+ * Whether a request for the address from ANOTHER key came after this key's
+ * newest one: another window or device asked since, and superseded this one.
+ * Read from the requests alone — never from accounts.
+ */
+export async function replacedByAnotherKey(
+  ctx: DataContext,
+  email: string,
+  requestTokenHash: string,
+): Promise<boolean> {
+  const rows = await ctx.tx.execute(sql`
+    SELECT 1 FROM signup_requests other
+     WHERE other.email = ${email}
+       AND other.request_token_hash <> ${requestTokenHash}
+       AND other.id > (SELECT max(mine.id) FROM signup_requests mine
+                        WHERE mine.email = ${email} AND mine.request_token_hash = ${requestTokenHash})
+     LIMIT 1`);
+  return (rows as unknown as unknown[]).length > 0;
 }
 
 /** Wrong codes typed for the address since `since`, over all its requests: the per-address cap. */
@@ -64,26 +126,32 @@ export async function wrongCodesSince(ctx: DataContext, email: string, since: Da
   return rows[0]?.n ?? 0;
 }
 
-/** Count one wrong code against the request, and spend the code on the `spendAt`th. */
-export async function recordWrongCode(ctx: DataContext, id: number, spendAt: number): Promise<void> {
+/** Count one wrong code against the request (the caller holds its lock). */
+export async function recordWrongCode(ctx: DataContext, id: number): Promise<void> {
   await ctx.tx
     .update(signupRequests)
-    .set({
-      failedAttempts: sql`${signupRequests.failedAttempts} + 1`,
-      codeHash: sql`CASE WHEN ${signupRequests.failedAttempts} + 1 >= ${spendAt}
-                         THEN NULL ELSE ${signupRequests.codeHash} END`,
-    })
+    .set({ failedAttempts: sql`${signupRequests.failedAttempts} + 1` })
     .where(eq(signupRequests.id, id));
 }
 
-/** Spend a request the code matched. The row is locked, so this cannot lose a race. */
-export async function spendRequestById(ctx: DataContext, id: number): Promise<SignupRequest | null> {
-  const rows = await ctx.tx
+/**
+ * The key's wrong-guess budget is spent: every one of these codes stops
+ * working. The requests stay unconfirmed, so the refusal can say why
+ * (`tooManyTries`), and "Send igen" with the key still keeps it.
+ */
+export async function voidCodes(ctx: DataContext, ids: number[]): Promise<void> {
+  if (ids.length === 0) return;
+  await ctx.tx.update(signupRequests).set({ codeHash: null }).where(inArray(signupRequests.id, ids));
+}
+
+/** Spend requests a code matched (all of one key's). The rows are locked, so this cannot lose a race. */
+export async function spendRequestsById(ctx: DataContext, ids: number[]): Promise<SignupRequest[]> {
+  if (ids.length === 0) return [];
+  return ctx.tx
     .update(signupRequests)
     .set({ confirmedAt: new Date(), codeHash: null })
-    .where(and(eq(signupRequests.id, id), live()))
+    .where(and(inArray(signupRequests.id, ids), live()))
     .returning();
-  return rows[0] ?? null;
 }
 
 /**
