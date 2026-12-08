@@ -10,7 +10,7 @@ export default defineMessages({
     explore: "Udforsk grupper",
     // The wordmark at the top: a tap takes the feed to its top (WCAG 2.4.6).
     // The wordmark button: its name starts with the word it shows (WCAG 2.5.3).
-    toTop: "Theta, til toppen af feedet",
+    toTop: "Zeta, til toppen af feedet",
     loadingMore: "Indlæser flere opslag...",
     moreFailed: "Flere opslag kunne ikke hentes. Tryk for at prøve igen.",
     newPosts: (n: number) => (n === 1 ? "1 nyt opslag" : `${n} nye opslag`),
@@ -34,7 +34,7 @@ export default defineMessages({
     emptyTitle: "There are no posts to show yet",
     emptyText: "Explore groups and find communities to follow.",
     explore: "Explore groups",
-    toTop: "Theta, back to the top of the feed",
+    toTop: "Zeta, back to the top of the feed",
     loadingMore: "Loading more posts…",
     moreFailed: "Couldn't load more posts. Tap to try again.",
     newPosts: (n) => (n === 1 ? "1 new post" : `${n} new posts`),
@@ -58,7 +58,7 @@ export default defineMessages({
     emptyTitle: "Suli allagarsiussaqanngilaq",
     emptyText: "Eqimattat misissukkit peqatigiinnerillu malinnaaffigisassatit nassaarikkit.",
     explore: "Eqimattat misissukkit",
-    toTop: "Theta, qulaanut uterit", // Unreviewed Greenlandic (OSO-1339): *qulaanut* (to the top), *Uterit* (back)
+    toTop: "Zeta, qulaanut uterit", // Unreviewed Greenlandic (OSO-1339): *qulaanut* (to the top), *Uterit* (back)
     loadingMore: "Allagarsiussat suli aaneqarput...",
     moreFailed: "Allagarsiussat allat aaneqarsinnaanngillat. Misileeqqinnissaq tooruk.",
     newPosts: (n) => (n === 1 ? "allagarsiussaq nutaaq 1" : `allagarsiussat nutaat ${n}`),

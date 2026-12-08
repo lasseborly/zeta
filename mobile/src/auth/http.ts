@@ -13,7 +13,7 @@ import { THETA_URL } from "../config";
 export const API_BASE = `${THETA_URL}/api/v1`;
 
 /** Shown in "Mine aktive logins" on the web, so the app's session is recognisable. */
-const USER_AGENT = `Theta-app/${Constants.expoConfig?.version ?? "0"} (${Platform.OS} ${Platform.Version})`;
+const USER_AGENT = `Zeta-app/${Constants.expoConfig?.version ?? "0"} (${Platform.OS} ${Platform.Version})`;
 
 export type HttpResult = { status: number; body: unknown };
 

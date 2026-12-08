@@ -102,7 +102,7 @@ export default defineMessages({
     // The system lines — the web's wording (next-app dmsBubble).
     systemLeft: (name: string) => `${name} forlod samtalen`,
     systemRejoined: (name: string) => `${name} kom tilbage til samtalen`,
-    /** An imported message from somebody not (yet) on Theta (OSO-1016) — the web's wording. */
+    /** An imported message from somebody not (yet) on Zeta (OSO-1016) — the web's wording. */
     fromMessenger: (name: string) => `${name} · importeret`,
     imported: "importeret",
     systemRemoved: (name: string) => `${name} blev fjernet fra samtalen`,
@@ -173,7 +173,7 @@ export default defineMessages({
           ? n === 1 ? "Videoen er gemt i dine billeder" : "Videoerne er gemt i dine billeder"
           : n === 1 ? "Billedet er gemt i dine billeder" : "Billederne er gemt i dine billeder",
     mediaNotSaved: (kind: "image" | "video" | "mixed"): string =>
-      `${kind === "mixed" ? "Det blev ikke gemt" : kind === "video" ? "Videoen blev ikke gemt" : "Billedet blev ikke gemt"}. Tjek at Theta må gemme i dine billeder, og prøv igen.`,
+      `${kind === "mixed" ? "Det blev ikke gemt" : kind === "video" ? "Videoen blev ikke gemt" : "Billedet blev ikke gemt"}. Tjek at Zeta må gemme i dine billeder, og prøv igen.`,
     nameConversation: "Navngiv samtalen",
     conversationName: "Samtalens navn",
     nameNotSaved: "Navnet blev ikke gemt. Prøv igen.",
@@ -202,17 +202,17 @@ export default defineMessages({
     done: "Færdig",
     reportIntro: "En anmeldelse går til administratorerne i en gruppe, I begge er med i. De kan se beskederne fra personen i denne samtale.",
     whoToReport: "Hvem vil du anmelde?",
-    // Both reports are filed (OSO-1594): to a group's admins or as spam, and to Theta as illegal content.
+    // Both reports are filed (OSO-1594): to a group's admins or as spam, and to Zeta as illegal content.
     alreadyReported: (name: string) => `Du har allerede anmeldt ${name} herfra.`,
     // `can.report` false and not filed: they wrote nothing in a thread you opened.
     cannotReport: (name: string) => `${name} har ikke skrevet noget til dig, så der er intet at anmelde.`,
     whichAdmins: "Hvilken gruppes administratorer?",
-    // OSO-1341: no shared group, so the report goes to Theta's staff.
+    // OSO-1341: no shared group, so the report goes to Zeta's staff.
     reportIntroStaff:
-      "I deler ingen grupper, så anmeldelsen går til Theta. Thetas medarbejdere kan se beskederne fra personen i denne samtale.",
+      "I deler ingen grupper, så anmeldelsen går til Zeta. Zetas medarbejdere kan se beskederne fra personen i denne samtale.",
     reportGoesTo: "Anmeldelsen går til",
-    reportSeenByStaff: "Thetas medarbejdere kan nu se den.",
-    whatHappenedPlaceholderStaff: "Skriv kort, hvad Theta skal vide",
+    reportSeenByStaff: "Zetas medarbejdere kan nu se den.",
+    whatHappenedPlaceholderStaff: "Skriv kort, hvad Zeta skal vide",
     whatHappened: "Hvad er der sket? (valgfrit)",
     whatHappenedPlaceholder: "Skriv kort, hvad administratorerne skal vide",
     alsoBlock: (name: string) => `Blokér også ${name}`,
@@ -263,11 +263,11 @@ export default defineMessages({
     newGroupChatInstead: "Opret ny gruppechat i stedet",
     /** OSO-1713: a group conversation's invite link, at the top of "Tilføj deltagere". */
     shareALink: "Del et link",
-    inviteLinkHelp: "Alle, der har linket, kan komme med i samtalen og læse det, der er skrevet. Det gælder også personer, der ikke er på Theta endnu.",
+    inviteLinkHelp: "Alle, der har linket, kan komme med i samtalen og læse det, der er skrevet. Det gælder også personer, der ikke er på Zeta endnu.",
     inviteLinkFailed: "Linket kunne ikke hentes.",
     inviteJoinCount: (n: number) => (n === 1 ? "1 person er kommet med via linket." : `${n} personer er kommet med via linket.`),
     /** The share sheet's heading and a mail's subject. */
-    inviteShareTitle: (name: string | null) => (name ? `Kom med i ${name} på Theta` : "Kom med i en gruppesamtale på Theta"),
+    inviteShareTitle: (name: string | null) => (name ? `Kom med i ${name} på Zeta` : "Kom med i en gruppesamtale på Zeta"),
     newLink: "Udskift invitationslinket",
     newLinkTitle: "Udskift invitationslinket?",
     newLinkBody: "Det gamle link og dets QR-kode holder op med at virke. Dem, der allerede er kommet med, bliver i samtalen.",
@@ -289,8 +289,8 @@ export default defineMessages({
     newGroupChat: "Ny gruppesamtale",
     newGroupChatHint: "Opret en samtale, og inviter med et link",
     /** The name step, in the web's words. */
-    newGroupChatHeading: "Vil du skrive med nogen der ikke er på Theta endnu?",
-    newGroupChatBody: "Start en samtale, og inviter dem med et link eller en QR-kode. Hvis de allerede har en Theta-bruger, deltager de selvfølgelig bare med den. Du kan give samtalen et navn, hvis du vil.",
+    newGroupChatHeading: "Vil du skrive med nogen der ikke er på Zeta endnu?",
+    newGroupChatBody: "Start en samtale, og inviter dem med et link eller en QR-kode. Hvis de allerede har en Zeta-bruger, deltager de selvfølgelig bare med den. Du kan give samtalen et navn, hvis du vil.",
     /** From "Tilføj deltagere" as it opens over a conversation just started: on into it. */
     goToConversation: "Gå til samtalen",
     /** In a 1:1's "Tilføj deltagere": the link belongs to a new group conversation, never to the 1:1. */
@@ -447,7 +447,7 @@ export default defineMessages({
           ? n === 1 ? "The video is saved to your photos" : "The videos are saved to your photos"
           : n === 1 ? "The picture is saved to your photos" : "The pictures are saved to your photos",
     mediaNotSaved: (kind) =>
-      `${kind === "mixed" ? "They weren't saved" : kind === "video" ? "The video wasn't saved" : "The picture wasn't saved"}. Check that Theta may save to your photos, and try again.`,
+      `${kind === "mixed" ? "They weren't saved" : kind === "video" ? "The video wasn't saved" : "The picture wasn't saved"}. Check that Zeta may save to your photos, and try again.`,
     nameConversation: "Name the conversation",
     conversationName: "Conversation name",
     nameNotSaved: "The name wasn't saved. Try again.",
@@ -477,10 +477,10 @@ export default defineMessages({
     cannotReport: (name) => `${name} hasn't written anything to you, so there is nothing to report.`,
     whichAdmins: "Which group's admins?",
     reportIntroStaff:
-      "You share no groups, so the report goes to Theta. Theta's staff can see the messages from this person in this conversation.",
+      "You share no groups, so the report goes to Zeta. Zeta's staff can see the messages from this person in this conversation.",
     reportGoesTo: "The report goes to",
-    reportSeenByStaff: "Theta's staff can now see it.",
-    whatHappenedPlaceholderStaff: "Briefly write what Theta needs to know",
+    reportSeenByStaff: "Zeta's staff can now see it.",
+    whatHappenedPlaceholderStaff: "Briefly write what Zeta needs to know",
     whatHappened: "What happened? (optional)",
     whatHappenedPlaceholder: "Briefly write what the admins need to know",
     alsoBlock: (name) => `Also block ${name}`,
@@ -524,10 +524,10 @@ export default defineMessages({
     addAnyway: "Add anyway",
     newGroupChatInstead: "Start a new group chat instead",
     shareALink: "Share a link",
-    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. That includes people who aren't on Theta yet.",
+    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. That includes people who aren't on Zeta yet.",
     inviteLinkFailed: "Couldn't load the link.",
     inviteJoinCount: (n) => (n === 1 ? "1 person has joined through the link." : `${n} people have joined through the link.`),
-    inviteShareTitle: (name) => (name ? `Join ${name} on Theta` : "Join a group conversation on Theta"),
+    inviteShareTitle: (name) => (name ? `Join ${name} on Zeta` : "Join a group conversation on Zeta"),
     newLink: "Replace the invite link",
     newLinkTitle: "Replace the invite link?",
     newLinkBody: "The old link and its QR code stop working. Those who have already joined stay in the conversation.",
@@ -545,8 +545,8 @@ export default defineMessages({
     systemRemovedBy: (name, removed) => `${name} removed ${removed} from the conversation`,
     newGroupChat: "New group chat",
     newGroupChatHint: "Create a conversation and invite with a link",
-    newGroupChatHeading: "Want to write with someone who isn't on Theta yet?",
-    newGroupChatBody: "Start a conversation and invite them with a link or a QR code. If they already have a Theta account, they simply join with that. You can give the conversation a name if you like.",
+    newGroupChatHeading: "Want to write with someone who isn't on Zeta yet?",
+    newGroupChatBody: "Start a conversation and invite them with a link or a QR code. If they already have a Zeta account, they simply join with that. You can give the conversation a name if you like.",
     goToConversation: "Go to the conversation",
     directLinkHelp: (name) => `The link starts a new group chat with you and ${name}. Your chat with ${name} stays private.`,
     createConversation: "Create conversation",
@@ -705,7 +705,7 @@ export default defineMessages({
         : kind === "video"
           ? n === 1 ? "Video assiutinni toqqorneqarpoq" : "Videot assiutinni toqqorneqarput"
           : n === 1 ? "Asseq assiutinni toqqorneqarpoq" : "Assit assiutinni toqqorneqarput",
-    mediaNotSaved: (kind) => `${kind === "mixed" ? "Toqqorneqanngillat" : kind === "video" ? "Video toqqorneqanngilaq" : "Asseq toqqorneqanngilaq"}. Theta assiutinni toqqorsisinnaanersoq misissoruk misileeqqillutillu.`,
+    mediaNotSaved: (kind) => `${kind === "mixed" ? "Toqqorneqanngillat" : kind === "video" ? "Video toqqorneqanngilaq" : "Asseq toqqorneqanngilaq"}. Zeta assiutinni toqqorsisinnaanersoq misissoruk misileeqqillutillu.`,
     nameConversation: "Oqaloqatigiinneq atseruk",
     conversationName: "Oqaloqatigiinnerup aqqa",
     nameNotSaved: "Ateq toqqorneqanngilaq. Misileeqqigit.",
@@ -737,10 +737,10 @@ export default defineMessages({
     cannotReport: (name) => `${klCase(name, "-p", "-ip")} allaffigisimanngilaatit, taamaammat nalunaarutigisassaqanngilaq.`,
     whichAdmins: "Eqimattat sorliit aqutsisui?",
     // Unreviewed Greenlandic (OSO-1341).
-    reportIntroStaff: "Eqimattanik avitseqateqanngilasi, taamaammat nalunaarutiginninneq Thetamut ingerlavoq. Thetami sulisut inuup taassuma oqaloqatigiinnermi uani ilinnut oqariartuutai takusinnaavaat.",
+    reportIntroStaff: "Eqimattanik avitseqateqanngilasi, taamaammat nalunaarutiginninneq Zetamut ingerlavoq. Zetami sulisut inuup taassuma oqaloqatigiinnermi uani ilinnut oqariartuutai takusinnaavaat.",
     reportGoesTo: "Nalunaarutiginninneq uunga ingerlavoq",
-    reportSeenByStaff: "Theta-p sulisuisa maanna takusinnaavaat.",
-    whatHappenedPlaceholderStaff: "Theta-p sumik ilisimasaqartariaqarnera naatsumik allaguk",
+    reportSeenByStaff: "Zeta-p sulisuisa maanna takusinnaavaat.",
+    whatHappenedPlaceholderStaff: "Zeta-p sumik ilisimasaqartariaqarnera naatsumik allaguk",
     whatHappened: "Susoqarami? (piumagaanni)",
     whatHappenedPlaceholder: "Aqutsisut sumik ilisimasaqartariaqarnerat naatsumik allaguk",
     alsoBlock: (name) => `${name} aamma assersoruk`,
@@ -788,10 +788,10 @@ export default defineMessages({
     newGroupChatInstead: "Taarsiullugu eqimattami oqaloqatigiinnermik nutaamik pilersitsigit",
     // OSO-1713: unreviewed Greenlandic drafts (round 4). Danish is shown (klPending) until the review round.
     shareALink: "Linkimik siammarterigit",
-    inviteLinkHelp: "Linkeqartut tamarmik oqaloqatigiinnermut peqataalersinnaapput allassimasullu atuarsinnaallugit. Tamanna aamma inunnut suli Theta-miinngitsunut atuuppoq.",
+    inviteLinkHelp: "Linkeqartut tamarmik oqaloqatigiinnermut peqataalersinnaapput allassimasullu atuarsinnaallugit. Tamanna aamma inunnut suli Zeta-miinngitsunut atuuppoq.",
     inviteLinkFailed: "Linki aaneqarsinnaanngilaq.",
     inviteJoinCount: (n) => (n === 1 ? "Inuk 1 linki atorlugu peqataalerpoq." : `Inuit ${n} linki atorlugu peqataalerput.`),
-    inviteShareTitle: (name) => (name ? `Theta-mi oqaloqatigiinnermut peqataagit: ${name}` : "Theta-mi eqimattami oqaloqatigiinnermut peqataagit"),
+    inviteShareTitle: (name) => (name ? `Zeta-mi oqaloqatigiinnermut peqataagit: ${name}` : "Zeta-mi eqimattami oqaloqatigiinnermut peqataagit"),
     newLink: "Qaaqqusissummut linki taarseruk",
     newLinkTitle: "Qaaqqusissummut linki taarserniarpiuk?",
     newLinkBody: "Linki pisoqaq QR-kodialu atorsinnaajunnaassapput. Peqataalereersut oqaloqatigiinnermiiginnassapput.",
@@ -804,8 +804,8 @@ export default defineMessages({
     systemRemovedBy: (name, removed) => `${klCase(name, "-p", "-ip")} ${removed} oqaloqatigiinnermit peerpaa`,
     newGroupChat: "Eqimattami oqaloqatigiinneq nutaaq",
     newGroupChatHint: "Oqaloqatigiinnermik pilersitsigit linkilu atorlugu qaaqqusigit",
-    newGroupChatHeading: "Inuit suli Theta-miinngitsut allaffigerusuppigit?",
-    newGroupChatBody: "Oqaloqatigiinnermik aallartitsigit, linkilu imaluunniit QR-kodi atorlugu qaaqqukkit. Theta-mi kontoqareerpata soorunami taanna atorlugu peqataassapput. Piumaguit oqaloqatigiinneq atsersinnaavat.",
+    newGroupChatHeading: "Inuit suli Zeta-miinngitsut allaffigerusuppigit?",
+    newGroupChatBody: "Oqaloqatigiinnermik aallartitsigit, linkilu imaluunniit QR-kodi atorlugu qaaqqukkit. Zeta-mi kontoqareerpata soorunami taanna atorlugu peqataassapput. Piumaguit oqaloqatigiinneq atsersinnaavat.",
     goToConversation: "Oqaloqatigiinnermukarit",
     directLinkHelp: (name) => `Linkip eqimattami oqaloqatigiinneq nutaaq aallartissavaa, illit ${klCase(name, "-lu", "-ilu")} peqataaffigisassarsi. Marluullusi oqaloqatigiinnersi suli allanut matoqqassaaq.`,
     createConversation: "Oqaloqatigiinnermik pilersitsigit",

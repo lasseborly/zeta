@@ -76,7 +76,7 @@ type Props = {
  * corners on Android. Outline icons —
  * the web header's, in both modes (Thea, 2026-10-08). The chosen tab is its
  * icon on a filled square with rounded corners — told apart by the filled
- * shape, not by colour alone. The home tab is Theta's glyph,
+ * shape, not by colour alone. The home tab is Zeta's glyph,
  * the web header's mark; the profile tab is the reader's avatar once we know
  * who they are, ringed when chosen.
  *

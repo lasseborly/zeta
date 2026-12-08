@@ -10,7 +10,7 @@ export default defineMessages({
     appearance: "Udseende",
     privacy: "Privatliv",
     verification: "Verificering",
-    about: "Om Theta",
+    about: "Om Zeta",
     feedback: "Giv feedback",
     privacyPolicy: "Privatlivspolitik",
     signOut: "Log ud",
@@ -51,7 +51,7 @@ export default defineMessages({
     /** The language setting. Its heading carries both words on purpose: whoever needs it may not read the other. */
     languageHeading: "Sprog · Language",
     // The web's wording without its last sentence: the app changes language without reloading.
-    languageIntro: "Vælg sproget på Theta. Det indhold, der er skrevet af brugere, oversættes ikke. Grønlandsk er ikke færdigoversat endnu, så det, der mangler, står på dansk.",
+    languageIntro: "Vælg sproget på Zeta. Det indhold, der er skrevet af brugere, oversættes ikke. Grønlandsk er ikke færdigoversat endnu, så det, der mangler, står på dansk.",
     languageDanish: "Dansk",
     languageEnglish: "English",
     languageGreenlandic: "Kalaallisut",
@@ -95,7 +95,7 @@ export default defineMessages({
     loadFailed: "Kunne ikke hente oplysningerne. Prøv igen senere.",
     blocked: "Du kan ikke slette din konto endnu.",
     soleAdmin: "Du er den eneste administrator af disse grupper. Gør en anden til administrator først:",
-    lastSiteAdmin: "Du er den sidste administrator af Theta. Gør en anden til administrator først.",
+    lastSiteAdmin: "Du er den sidste administrator af Zeta. Gør en anden til administrator først.",
     immediate: "Din konto slettes med det samme. Det kan ikke fortrydes.",
     postsAndMessages: (posts: number, messages: number) =>
       `Dine ${posts} opslag og kommentarer og ${messages} beskeder bliver erstattet af "slettet". Andres svar bliver stående.`,
@@ -128,7 +128,7 @@ export default defineMessages({
     appearance: "Appearance",
     privacy: "Privacy",
     verification: "Verification",
-    about: "About Theta",
+    about: "About Zeta",
     feedback: "Give feedback",
     privacyPolicy: "Privacy policy",
     signOut: "Sign out",
@@ -163,7 +163,7 @@ export default defineMessages({
     hapticsIntro: "Small vibrations when you, for example, react or send a message. Only on this phone. Notification vibrations follow your phone's settings.",
 
     languageHeading: "Language · Sprog",
-    languageIntro: "Choose the language of Theta. Content written by users is not translated. Greenlandic is not fully translated yet, so what is missing is shown in Danish.",
+    languageIntro: "Choose the language of Zeta. Content written by users is not translated. Greenlandic is not fully translated yet, so what is missing is shown in Danish.",
     languageDanish: "Dansk",
     languageEnglish: "English",
     languageGreenlandic: "Kalaallisut",
@@ -207,7 +207,7 @@ export default defineMessages({
     loadFailed: "Couldn't load the details. Please try again later.",
     blocked: "You can't delete your account yet.",
     soleAdmin: "You're the only admin of these groups. Make someone else an admin first:",
-    lastSiteAdmin: "You're the last admin of Theta. Make someone else an admin first.",
+    lastSiteAdmin: "You're the last admin of Zeta. Make someone else an admin first.",
     immediate: "Your account is deleted straight away. This can't be undone.",
     postsAndMessages: (posts, messages) =>
       `Your ${posts} ${posts === 1 ? "post or comment" : "posts and comments"} and ${messages} ${messages === 1 ? "message" : "messages"} will be replaced by "deleted". Other people's replies stay.`,
@@ -240,7 +240,7 @@ export default defineMessages({
     appearance: "Isikkoq",
     privacy: "Namminermut paasissutissat",
     verification: "Uppernarsaaneq",
-    about: "Theta pillugu",
+    about: "Zeta pillugu",
     feedback: "Isummersorit",
     privacyPolicy: "Namminermut paasissutissat pillugit politikki",
     signOut: "Anigit",
@@ -275,7 +275,7 @@ export default defineMessages({
     hapticsIntro: "Sajukulaarneerannguit, soorlu qisuariaraangavit iml. oqariartuummik nassitsigaangavit. Taamaallaat oqarasuaammi. Sajukulaarnerit oqarasuaatippit inissiiffiini aqunneqarsinnaapput.",
 
     languageHeading: "Oqaatsit · Sprog · Language",
-    languageIntro: "Theta-mi oqaatsit takutinneqartut toqqakkit. Inuit allataat nutserneqassanngillat. Kalaallisut suli tamakkiisumik nutserneqanngilaq. Nutserneqanngitsut qallunaatut takutinneqarput.",
+    languageIntro: "Zeta-mi oqaatsit takutinneqartut toqqakkit. Inuit allataat nutserneqassanngillat. Kalaallisut suli tamakkiisumik nutserneqanngilaq. Nutserneqanngitsut qallunaatut takutinneqarput.",
     // Each language by its own name, as on the web: the row is read in that
     // language's voice (`lang`, AppearanceScreen), so the word must be its own.
     languageDanish: "Dansk",
@@ -321,7 +321,7 @@ export default defineMessages({
     loadFailed: "Paasissutissat aaneqarsinnaanngillat. Kingusinnerusukkut misileeqqigit.",
     blocked: "Kontot suli peersinnaanngilat.",
     soleAdmin: "Eqimattani ukunani aqutsisuuvutit kisivit. Siullermik alla aqutsisunngortiguk:",
-    lastSiteAdmin: "Theta-mi aqutsisuuvutit kingulleq. Siullermik alla aqutsisunngortiguk.",
+    lastSiteAdmin: "Zeta-mi aqutsisuuvutit kingulleq. Siullermik alla aqutsisunngortiguk.",
     immediate: "Kontot erniinnaq peerneqassaaq. Utertinneqarsinnaanngilaq.",
     postsAndMessages: (posts, messages) =>
       `Allagarsiussatit oqaaseqaatitillu ${posts} oqariartuutitillu ${messages} "slettet"-imik taarserneqassapput. Allat akissutaat uninngassapput.`,

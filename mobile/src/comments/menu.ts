@@ -22,7 +22,7 @@ export function commentMenu(
   c: Pick<CardComment, "can">,
   filable: boolean,
   /**
-   * Anmeld by either route (OSO-1594): the group's own, or Theta's for anybody who reads it.
+   * Anmeld by either route (OSO-1594): the group's own, or Zeta's for anybody who reads it.
    * The menu passes what is still open to the reader (src/report/routes.ts): `reportIllegal`
    * stays true on the server, so without that a comment reported both ways would still offer it.
    */

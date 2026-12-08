@@ -1,7 +1,7 @@
 <resources>
-  <string name="app_name">Theta (unofficial)</string>
+  <string name="app_name">Zeta</string>
   <string name="expo_system_ui_user_interface_style" translatable="false">automatic</string>
   <string name="asset_statements" translatable="false">[{\"include\":\"https://app.theta.dk/.well-known/assetlinks.json\"}]</string>
-  <string name="share_into_scheme" translatable="false">theta</string>
+  <string name="share_into_scheme" translatable="false">zeta</string>
   <string name="expo_splash_screen_resize_mode" translatable="false">contain</string>
 </resources>

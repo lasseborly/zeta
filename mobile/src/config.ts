@@ -33,7 +33,7 @@ export function staysInApp(url: string): boolean {
 }
 
 /** Appended to the WebView's user agent; the web app can sniff it (step 2 of the plan). */
-export const USER_AGENT_SUFFIX = "ThetaApp/1";
+export const USER_AGENT_SUFFIX = "ZetaApp/1";
 
 /**
  * What Giv feedback's unticked "Send teknisk info med" box offers to send

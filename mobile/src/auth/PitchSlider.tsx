@@ -11,7 +11,7 @@ import { useTheme } from "../ui/theme";
 
 /**
  * THE FRONT DOOR'S SLIDER (Figma "Theta — Opslagskort", Slider 177:5906):
- * the web's three pitch points, one at a time — who owns Theta, what you can
+ * the web's three pitch points, one at a time — who owns Zeta, what you can
  * do on it, that it is still being built — each with its icon over its text.
  *
  * It moves on by itself every 8 seconds, and a swipe moves it too (the timer

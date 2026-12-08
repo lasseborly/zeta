@@ -26,7 +26,7 @@ export default defineMessages({
     windowFailed: "MitID-vinduet kunne ikke åbnes. Prøv igen.",
     mitidUnavailable: "MitID kunne ikke indlæses. Vent et øjeblik og prøv igen.",
     flowExpired: "MitID-forløbet er udløbet. Prøv igen.",
-    // Android: Theta came back in front with the MitID tab still open behind it (mitid.ts `promptStillOpen`).
+    // Android: Zeta came back in front with the MitID tab still open behind it (mitid.ts `promptStillOpen`).
     stillOpenTitle: "MitID er ikke gjort færdig",
     stillOpenBody:
       "Har du godkendt i MitID-appen? Så gå tilbage til MitID-vinduet: åbn oversigten over dine åbne apps, og vælg browservinduet med MitID. Ellers kan du starte forfra.",

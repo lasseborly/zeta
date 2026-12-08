@@ -355,7 +355,7 @@ export function flagBody(flag: Pick<Flag, "content" | "reportedCopy">, t: FlagsT
 export const HIDDEN_DA = {
   /** Who hid it; the time stands beside it, as on a flag card. */
   hiddenBy: (name: string) => `Skjult af ${name}`,
-  /** An old hide, from before Theta noted who did it. */
+  /** An old hide, from before Zeta noted who did it. */
   hiddenByUnknown: "Skjult",
   noHidden: "Ingen skjulte opslag eller kommentarer",
   hiddenLoadFailed: "De skjulte opslag kunne ikke hentes.",

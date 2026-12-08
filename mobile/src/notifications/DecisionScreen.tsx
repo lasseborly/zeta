@@ -107,7 +107,7 @@ export function DecisionScreen({ id }: { id: number | null }) {
           </Section>
         ) : null}
         {byTheta ? (
-          <Section title={tm.reason} footer={tm.thetaWayForward}>
+          <Section title={tm.reason} footer={tm.zetaWayForward}>
             <View style={[styles.box, { gap: 4 }]}>
               <Text style={{ color: t.text, fontSize: 15, fontWeight: "500" }}>{tm.thetaReason(category)}</Text>
               {reviewNote ? <Text style={{ color: t.muted, fontSize: 14, fontWeight: "400" }}>{tm.thetaNote(reviewNote)}</Text> : null}

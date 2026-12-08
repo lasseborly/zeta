@@ -60,7 +60,7 @@ const NO_AVATAR = { small: "", medium: "", large: "" };
  * This part loads what the form needs — the group for a new post, the post's
  * markdown for an edit — and says so when it cannot; `ComposerForm` is the rest.
  */
-export function PostComposer({ slug, postId, share }: { slug: string; postId?: number; /** Opened by "Del i Theta" (OSO-1585): which share is this composer's. */ share?: string }) {
+export function PostComposer({ slug, postId, share }: { slug: string; postId?: number; /** Opened by "Del i Zeta" (OSO-1585): which share is this composer's. */ share?: string }) {
   const t = useTheme();
   // A white page: the side strips sideways are white too (src/shell/sides.tsx).
   usePageColor(t.bg);
