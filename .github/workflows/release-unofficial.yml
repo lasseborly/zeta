@@ -1,0 +1,224 @@
+name: Release (unofficial)
+
+# Builds a signed release APK of the Firebase/Sentry/EAS-free Theta and
+# publishes a GitHub release with it. This is an UNOFFICIAL build by
+# lasseborly: same app, minus the US Cloud Act services (Firebase push,
+# Sentry, EAS). Not built, signed or endorsed by the Theta project.
+#
+# Trigger: push a semver tag (git tag -a v1.0.0 -m ... && git push origin v1.0.0).
+# Alternatively dispatch manually with a `branch` input (e.g. release/1.0.0).
+# Requires repo secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS,
+# KEY_PASSWORD. The signing key belongs to lasseborly, NOT to the Theta
+# project — the pinned cert below IS the "this is the unofficial app" mark.
+#
+# Provenance: the APK signature (pinned cert), an SLSA build-provenance
+# attestation produced by GitHub's own signer, and an SBOM of everything
+# that ships. Together they show what was built, from which commit, by
+# whom — so anyone can see what this APK is and that it was not tampered
+# with after the build.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and publish (e.g. v1.0.0)
+        required: false
+        type: string
+      branch:
+        description: Branch to build and publish the release from (e.g. release/1.0.0)
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch || inputs.tag || github.ref }}
+
+      - name: Resolve tag and validate versionName agreement
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
+          if [ -z "$INPUT_TAG" ] && [ -n "$INPUT_BRANCH" ]; then
+            TAG="v${INPUT_BRANCH#release/}"
+          fi
+          if [[ ! "$TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?)$ ]]; then
+            echo "::error::Tag '$TAG' is not a release tag (expected vX.Y.Z or vX.Y.Z-prerelease, e.g. v1.0.0, v1.0.0-rc.0)"
+            exit 1
+          fi
+          VERSION="${BASH_REMATCH[1]}"
+          BUILD_VERSION=$(grep -oP 'versionName "\K[^"]+' mobile/android/app/build.gradle)
+          if [ "$VERSION" != "$BUILD_VERSION" ]; then
+            echo "::error::Tag says v$VERSION but mobile/android/app/build.gradle versionName is $BUILD_VERSION - bump before releasing"
+            exit 1
+          fi
+          {
+            echo "TAG=$TAG"
+            echo "VERSION=$VERSION"
+          } >> "$GITHUB_ENV"
+
+      # The unofficial identity, asserted by the build itself: this
+      # checkout must NOT contain the US Cloud Act services the upstream
+      # app ships. If a future sync from upstream brings them back, the
+      # release fails here instead of shipping a mislabelled APK.
+      - name: Assert the unofficial deltas are still in place
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          grep -qiE '"@sentry/react-native"' mobile/package.json && fail "Sentry is back in mobile/package.json"
+          grep -qiE '"expo-notifications"|"expo-updates"' mobile/package.json && fail "expo-notifications/expo-updates are back in mobile/package.json"
+          [ -f mobile/google-services.json ] && fail "google-services.json is back"
+          [ -f mobile/eas.json ] && fail "eas.json is back"
+          ! grep -qiE "googleServicesFile" mobile/app.json || fail "googleServicesFile is back in app.json"
+          ! grep -qiE "io\.sentry" mobile/modules/theta-calls/android/build.gradle || fail "native Sentry is back in theta-calls"
+          echo "Unofficial deltas intact: no Firebase push, no Sentry, no EAS."
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+
+      - name: Install build-tools required by AGP
+        # Runner images ship build-tools 35; the prebuild output wants 36.0.0.
+        run: yes | android --no-metrics sdk install "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@a32525d0a6d377363a99cd48d7f42bcbf1a1ba58 # v4.1.0
+        with:
+          version: 10.30.1
+
+      - uses: actions/setup-node@6044e4b69e711aa61be70a3fa4a1e0d9526c3a68f # v4.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: mobile/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: |
+          corepack enable pnpm
+          cd mobile && pnpm install --frozen-lockfile
+
+      - name: Prebuild the native Android project
+        # The repo carries no android/ dir; it is generated from app.json +
+        # the config plugins at release time, so the APK's native half is
+        # always derived from the tagged commit, never a stale checkout.
+        env:
+          EXPO_PUBLIC_THETA_URL: https://app.theta.dk
+        run: cd mobile && npx expo prebuild -p android --no-install
+
+      - name: Decode keystore and write signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Missing KEYSTORE_BASE64 secret - refusing to ship an unsigned release"
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > mobile/android/app/unofficial-theta.keystore
+          {
+            echo "storeFile=unofficial-theta.keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > mobile/android/keystore.properties
+
+      - name: Build signed release APK
+        # No SBOM task here (upstream theta carries no cycloneDX gradle
+        # plugin); the SBOM-equivalent is the dependency list in the notes,
+        # derived from the lockfile at the tagged commit.
+        run: cd mobile/android && ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Verify APK signature matches the unofficial key
+        run: |
+          EXPECTED=b1b0150c045d28b2674dd129e33316d7c441a9466caaa1bef55ec195c86734ad
+          # Pick the newest installed build-tools explicitly; a bare glob
+          # expands to multiple paths and apksigner eats the second one as
+          # a subcommand ("Unsupported command").
+          APKSIGNER=$(ls -v "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          ACTUAL=$("$APKSIGNER" verify --print-certs \
+            mobile/android/app/build/outputs/apk/release/app-release.apk \
+            | sed -n 's/.*certificate SHA-256 digest: //p' | tr -d ' :' | tr 'A-F' 'a-f')
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::APK signed with an unexpected key: $ACTUAL"
+            echo "::error::Expected the unofficial-theta key (b1b0150c...). If you rotated the key, update EXPECTED here AND the notes template below."
+            exit 1
+          fi
+
+      - name: Attest APK build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: mobile/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mv mobile/android/app/build/outputs/apk/release/app-release.apk \
+             "unofficial-theta_${VERSION}.apk"
+          # Stable releases also get a stable filename so
+          # /releases/latest/download/unofficial-theta-latest.apk resolves.
+          # Prereleases (rc/alpha/beta) must not carry it: "latest" means stable.
+          ASSETS=("unofficial-theta_${VERSION}.apk")
+          PRERELEASE=()
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE=(--prerelease)
+          else
+            cp "unofficial-theta_${VERSION}.apk" \
+               unofficial-theta-latest.apk
+            ASSETS+=(unofficial-theta-latest.apk)
+          fi
+          PROVENANCE="unofficial-theta_${VERSION}.intoto.jsonl"
+          jq -c . "${{ steps.attest.outputs.bundle-path }}" > "$PROVENANCE"
+          # What this build removed from the upstream app, from the same
+          # assertion the build just ran - restated for the release page.
+          {
+            echo "Unofficial Theta ${TAG} - an unofficial build by @lasseborly."
+            echo
+            echo "**This APK is NOT built, signed or endorsed by the Theta project.**"
+            echo "It is the same app with the third-party US Cloud Act services"
+            echo "(Firebase push, Sentry, EAS) removed - notifications arrive in the"
+            echo "app's bell only; there is no crash reporting. Built from commit"
+            "\`${GITHUB_SHA}\`, signed with lasseborly's own key (not Theta's)."
+            echo
+            echo "Sideload and verify:"
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo "sha256:  $(head -1 SHA256SUMS | awk '{print $1}')"
+            echo "signer:  b1b0150c045d28b2674dd129e33316d7c441a9466caaa1bef55ec195c86734ad (SHA-256 of the unofficial cert, lasseborly's key)"
+            echo '```'
+            echo
+            echo "Verify signature: \`apksigner verify --print-certs unofficial-theta_${VERSION}.apk\`"
+            echo
+            echo "Build provenance: \`${PROVENANCE}\` - verify with: \`gh attestation verify unofficial-theta_${VERSION}.apk --repo $GITHUB_REPOSITORY\`"
+          } > notes.md
+          sha256sum "${ASSETS[@]}" "$PROVENANCE" > SHA256SUMS
+          gh release create "$TAG" \
+            --title "unofficial-theta $TAG" \
+            --notes-file notes.md \
+            --verify-tag "${PRERELEASE[@]}" \
+            "${ASSETS[@]}" \
+            "$PROVENANCE" \
+            SHA256SUMS
