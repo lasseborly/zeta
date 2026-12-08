@@ -1210,9 +1210,11 @@ export interface AccountDeletionPreview {
  * would bypass that guard, so the route asks it here first. Another active
  * admin of the group keeps it administrable, and so does an admin of its
  * parent group — the `parentAdmin` arm of the same guard, asked about somebody
- * OTHER than this account, since it is leaving the parent too. A parent whose
- * members this account cannot see reads as having no other admin, which
- * refuses rather than strands.
+ * OTHER than this account, since it is leaving the parent too. The admins
+ * are read past RLS (`app_group_admin_ids`), because a sole-admin group is
+ * DELETED with the account: a private parent whose members this account
+ * cannot see must not read as having no other admin. Only the yes/no leaves
+ * the query; no admin is ever named.
  */
 export async function accountDeletionPreview(
   ctx: DataContext,
@@ -1262,11 +1264,14 @@ export async function accountDeletionPreview(
        AND m.role = 'admin' AND m.status = 'active'
        AND g.deleted_at IS NULL
        AND NOT EXISTS (
-         SELECT 1 FROM memberships o
-          -- OSO-1375 (D6): another admin of the group or of ANY ancestor.
-          WHERE (o.group_id = g.id OR o.group_id IN ${ancestorIds(sql`g.id`)})
-            AND o.user_id <> ${userId}
-            AND o.role = 'admin' AND o.status = 'active')
+         -- OSO-1375 (D6): another admin of the group or of ANY ancestor, asked
+         -- REGARDLESS OF THE VIEWER (app_group_admin_ids, drizzle/0013): the
+         -- answer decides which groups are deleted, and memberships_select
+         -- hides a private parent's admins from somebody who is not in it.
+         SELECT 1
+           FROM (SELECT g.id AS id UNION ALL SELECT a.id FROM ${ancestorIds(sql`g.id`)} a(id)) chain,
+                LATERAL app_group_admin_ids(chain.id) AS admin_id
+          WHERE admin_id <> ${userId})
      ORDER BY lower(g.name), g.id`);
 
   return {

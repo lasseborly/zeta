@@ -386,6 +386,27 @@ describe("DELETE /api/v1/me", () => {
     expect(await userExists(user.id)).toBe(false);
   });
 
+  it("does not count a sub-group as the caller's alone when a private parent they are not in has an admin", async () => {
+    const user = await createSignedInUser();
+    const parentAdmin = await createUser();
+    const session = await signIn(app, user.email);
+    const parent = await createGroup({ slug: uniq("g"), privacyLevel: "secret_group" });
+    await createMembership(parentAdmin.id, parent.id, { role: "admin" });
+    const sub = await createGroup({ slug: uniq("g"), parentId: parent.id, privacyLevel: "secret_group" });
+    await createMembership(user.id, sub.id, { role: "admin" });
+
+    const preview = await as(app, session, { method: "GET", url: "/api/v1/me/deletion-preview" });
+    expect(preview.statusCode).toBe(200);
+    expect(
+      preview.json<{ data: { soleAdminGroups: { id: number }[] } }>().data.soleAdminGroups,
+    ).toEqual([]);
+
+    // Even named, it is not the caller's to delete: the parent's admin keeps it.
+    const res = await deleteMe(session, PASSWORD, [sub.id]);
+    expect(res.statusCode, res.body).toBe(204);
+    expect(await groupExists(sub.id)).toBe(true);
+  });
+
   it("refuses the last site admin", async () => {
     await admin`UPDATE users SET admin = false WHERE admin`;
     const user = await createSignedInUser({ admin: true });
