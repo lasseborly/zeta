@@ -100,5 +100,6 @@ const styles = StyleSheet.create({
   // "Følger" (OSO-1524), the web's small pill.
   mark: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   markText: { fontSize: 12, fontWeight: "500" },
-  name: { flex: 1, minWidth: 0, fontSize: 15, lineHeight: 19 },
+  // Caption/Strong, as the web's: Inter Semi Bold 12/16 (2026-12-08).
+  name: { flex: 1, minWidth: 0, fontSize: 12, lineHeight: 16, fontWeight: "600" },
 });
