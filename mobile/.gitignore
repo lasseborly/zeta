@@ -39,6 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+!android/app/build.gradle
+!android/.gitignore
 
 # Service-account keys (Google Cloud and the like). Secrets: never here.
 *firebase-adminsdk*.json
