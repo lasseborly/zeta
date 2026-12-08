@@ -1,6 +1,7 @@
 import { config } from "../../config.ts";
 import { reportError } from "../../sentry.ts";
 import { runCompleteHeldJob } from "./held-sweep.ts";
+import { runOperatorDigestJob } from "./operator-digest.ts";
 import { runCallSweep } from "./call-sweep.ts";
 import { runVerificationAnnouncementJob } from "./verification-announcement.ts";
 import { syncLinearStates } from "../feedback/linear-sync.ts";
@@ -12,6 +13,7 @@ import {
   contentRepo,
   dailyStatsRepo,
   discoveryRepo,
+  contentReportsRepo,
   dmsRepo,
   groupCreationRepo,
   signupRequestsRepo,
@@ -59,6 +61,7 @@ import { ALLOWED_SIZES, SQUARE_SIZES } from "../media/variants.ts";
 import { bunnyApi, runBunnySweepJob } from "../uploads/bunny.ts";
 import { runBunnyMigrationJob } from "../uploads/bunny-migration.ts";
 import { runTusSweepJob } from "../uploads/tus.ts";
+import { runAudioWaveJob } from "../uploads/audioWave.ts";
 import { sourceKey, uploadStore } from "../uploads/store.ts";
 import { VIDEO_EXTENSIONS } from "../../lib/mime.ts";
 import {
@@ -2203,6 +2206,7 @@ export async function runPurgeExpiredDataJob(
   idempotencyKeys: number;
   flagSnapshots: number;
   dmReportSnapshots: number;
+  contentReportSnapshots: number;
   uploadsStamped: number;
   uploadsReaped: number;
   filesDeleted: number;
@@ -2250,6 +2254,9 @@ export async function runPurgeExpiredDataJob(
     ),
     dmReportSnapshots: await drain((ctx) =>
       dmsRepo.clearClosedReportSnapshotsForJob(ctx, reportCutoff, batchSize),
+    ),
+    contentReportSnapshots: await drain((ctx) =>
+      contentReportsRepo.clearClosedSnapshotsForJob(ctx, reportCutoff, batchSize),
     ),
     // Before the reaper: a deleted feedback's voice memo and images become
     // unreferenced here, and the reaper stamps them in this same run.
@@ -2444,6 +2451,12 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
    */
   { queue: QUEUES.reapStuckUploads, cron: "*/5 * * * *" },
   /**
+   * EVERY MINUTE: a sound clip just posted gets its own wave about as soon as
+   * anybody plays it. A run with nothing to measure is one indexed query
+   * (`uploads_wave_pending_idx`).
+   */
+  { queue: QUEUES.audioWave, cron: "* * * * *" },
+  /**
    * HOURLY, AT TWENTY PAST — nyhedsfeed.
    *
    * The cadence is a politeness budget, not a freshness target: one
@@ -2465,6 +2478,9 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.completeHeld, cron: "*/10 * * * *" },
   // OSO-1655: pg-boss's finest resolution; a ring lasts 60 s (spec §5.1).
   { queue: QUEUES.callSweep, cron: "* * * * *" },
+  // Monday to Friday at 08:30, in THETA_LOCAL_TIME_ZONE like every schedule
+  // here: what came in since the last one, in one mail.
+  { queue: QUEUES.operatorDigest, cron: "30 8 * * 1-5" },
 ];
 
 /** The handler for each queue, by name. Exported so a test can drive them. */
@@ -2497,6 +2513,8 @@ export const HANDLERS: Record<
    * after that request's transaction commits — never cron'd.
    */
   [QUEUES.transcode]: (data) => runTranscodeJob(data),
+  /** Sound clips' waves: a subprocess (ffmpeg) per clip, a few clips a run. */
+  [QUEUES.audioWave]: () => runAudioWaveJob(),
   /** OSO-1450 stage 4. Worked only by its own worker (`DEDICATED_QUEUES`). */
   [QUEUES.bunnyMigration]: (data) => runBunnyMigrationJob(data),
   /**
@@ -2545,4 +2563,5 @@ export const HANDLERS: Record<
   [QUEUES.verificationAnnouncement]: (data) => runVerificationAnnouncementJob(data),
   [QUEUES.completeHeld]: () => runCompleteHeldJob(),
   [QUEUES.callSweep]: () => runCallSweep(),
+  [QUEUES.operatorDigest]: () => runOperatorDigestJob(),
 };

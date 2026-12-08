@@ -132,7 +132,7 @@ export const groups = pgTable(
     documentsWhoCanUpload: documentUploadPolicy().notNull().default("moderators_only"),
 
     /**
-     * WHO MAY INVITE — drizzle/0175. Read only for a private or hidden group;
+     * WHO MAY INVITE — drizzle/0177. Read only for a private or hidden group;
      * in a public one every member may. `admins` is today's rule and the
      * default, so nobody gains the right without an admin choosing it.
      */
@@ -161,6 +161,13 @@ export const groups = pgTable(
      */
     fbMemberCount: integer(),
 
+    /**
+     * OSO-1643: a group the platform keeps for itself. `event_host` is the one
+     * group every groupless event's discussion is filed under: no members,
+     * hidden from every reader by `groups_select`. NULL for every real group.
+     */
+    systemRole: text(),
+
     deletedAt: ts(),
 
     ...timestamps,
@@ -188,6 +195,10 @@ export const groups = pgTable(
       .on(t.fbSourceGroupId)
       .where(sql`${t.fbSourceGroupId} IS NOT NULL`),
     check("groups_parent_not_self", sql`${t.parentId} IS DISTINCT FROM ${t.id}`),
+    check("groups_system_role", sql`${t.systemRole} IS NULL OR ${t.systemRole} = 'event_host'`),
+    uniqueIndex("groups_system_role_key")
+      .on(t.systemRole)
+      .where(sql`${t.systemRole} IS NOT NULL`),
     check("groups_audience_valid", sql`${t.audience} IN ('open', 'members_only')`),
     // A legacy slug still resolves as a `{ref}` (OSO-883), so an all-digit one
     // would be ambiguous with an id. None exists; this keeps it that way.

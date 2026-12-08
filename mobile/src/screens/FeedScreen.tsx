@@ -289,7 +289,7 @@ export function FeedScreen() {
         accessibilityLabel={tm.toTop}
         hitSlop={8}
       >
-        <Image source={wordmark} style={styles.logo} contentFit="contain" />
+        <Image accessibilityIgnoresInvertColors source={wordmark} style={styles.logo} contentFit="contain" />
       </Pressable>
       {/* The feed's order, left of search and drawn as it (Thea, 2026-11-05); on Nyheder there is none. */}
       <View style={styles.pushRight}>
@@ -473,9 +473,9 @@ export function FeedScreen() {
       <View style={[styles.pillWrap, { top: insets.top + 8 }]} pointerEvents="box-none" accessibilityLiveRegion="polite">
         {newCount > 0 && tab === "grupper" && (
           <Animated.View entering={reducedMotion ? undefined : FadeInUp.duration(180)} exiting={reducedMotion ? undefined : FadeOutUp.duration(150)}>
-            <Pressable onPress={reveal} style={[styles.pill, { backgroundColor: t.primary }]} accessibilityRole="button" hitSlop={8}>
-              <Ionicons name="arrow-up" size={15} color={t.primaryText} />
-              <Text style={{ color: t.primaryText, fontWeight: "600", fontSize: 14 }}>{tm.newPosts(newCount)}</Text>
+            <Pressable onPress={reveal} style={[styles.pill, { backgroundColor: t.primarySolid }]} accessibilityRole="button" hitSlop={8}>
+              <Ionicons name="arrow-up" size={15} color={t.onPrimarySolid} />
+              <Text style={{ color: t.onPrimarySolid, fontWeight: "600", fontSize: 14 }}>{tm.newPosts(newCount)}</Text>
             </Pressable>
           </Animated.View>
         )}

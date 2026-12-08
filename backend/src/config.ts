@@ -258,6 +258,12 @@ const schema = z.object({
   /** Lifetime of a `_t` session cookie. Discourse used a year; so do we. */
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(365),
   /**
+   * How long a GET or HEAD may reuse a session this pod resolved a moment ago
+   * (src/auth/session-cache.ts), in ms; 0 = off. It is also how long another
+   * pod can go on accepting a session revoked here, so keep it short.
+   */
+  THETA_SESSION_CACHE_TTL_MS: z.coerce.number().int().min(0).max(60_000).default(5000),
+  /**
    * `Secure` on the session cookie. Defaults to on in production.
    * Must be off for plain-HTTP local development or the browser drops them.
    */
@@ -330,8 +336,9 @@ const schema = z.object({
    * shared inbox, a ticket address) must be able to move it without changing
    * what members see when they hit reply.
    *
-   * ONLY NON-STAFF SUBMISSIONS ARE ANNOUNCED — see `POST /feedback`. Staff
-   * testing the widget is not news to the person who would receive this.
+   * FEEDBACK AND VERIFICATION REQUESTS ARRIVE ONCE A DAY: the weekday 08:30
+   * morning mail (`notifications/operator-digest.ts`), non-staff feedback only. An
+   * illegal-content report is still mailed at once.
    */
   THETA_FEEDBACK_NOTIFY_TO: z.string().default(""),
   /**
@@ -827,11 +834,12 @@ const schema = z.object({
   /**
    * The address search provider's settings, read by `GET /places/search`.
    * Without the token the route answers 503 `placesUnavailable` and the pin
-   * picker falls back to the area. The provider is being switched, so the
-   * variable names are provisional and the URL is config.
+   * picker falls back to the area. The token is a Dataforsyningen API key
+   * with access to Bifrost (one made under an organisation lasts up to two
+   * years, one under a personal account 14 days).
    */
   DATAFORSYNINGEN_TOKEN: z.string().optional(),
-  PLACES_SEARCH_URL: z.string().url().default("https://api.dataforsyningen.dk/rest/gsearch/v2.0"),
+  BIFROST_URL: z.string().url().default("https://bifrost.dataforsyningen.dk"),
 
   // MitID (Criipto/Idura OIDC).
   /**

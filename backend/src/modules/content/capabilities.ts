@@ -145,6 +145,12 @@ export interface PostViewer {
    * readers are not the group's, so its files are not filable there.
    */
   canUploadDocument: boolean;
+  /**
+   * OSO-1643: the post is in a GROUPLESS event's discussion. Its reports go to
+   * Theta (`reportIllegal`), never to a group's queue (`flag`): there is no
+   * group, and its organizers moderate it directly (D7).
+   */
+  groupless?: boolean;
 }
 
 /**
@@ -245,6 +251,7 @@ export function postCapabilities(
      */
     flag:
       viewer.isActiveMember &&
+      !viewer.groupless &&
       !isAuthor &&
       !viewer.canModerate &&
       !post.hasFlagged,
@@ -368,6 +375,7 @@ export function commentCapabilities(
     // `moderation_flags.post_id` is any post — so the fourth arm is here too.
     flag:
       viewer.isActiveMember &&
+      !viewer.groupless &&
       !isAuthor &&
       !viewer.canModerate &&
       !comment.hasFlagged,
@@ -426,10 +434,11 @@ export function commentCapabilities(
  * still admits is honoured rather than contradicted.
  */
 export function heldPostReadable(
-  post: { hiddenAt: Date | null; authorId: number | null },
+  post: { hiddenAt: Date | null; staffHiddenAt: Date | null; authorId: number | null },
   viewer: PostViewer,
 ): boolean {
   if (post.hiddenAt == null) return true;
-  if (viewer.canModerate) return true;
-  return viewer.id != null && post.authorId === viewer.id;
+  if (viewer.id != null && post.authorId === viewer.id) return true;
+  // OSO-1595: a hide by Theta's staff is not the group's to review.
+  return viewer.canModerate && post.staffHiddenAt == null;
 }

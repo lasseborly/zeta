@@ -164,12 +164,18 @@ const DeletePostQuery = z.strictObject({
 });
 
 /**
- * The two fastest polls in the app (§1.10/D12). `useFeedItem` and `useComments`
- * both run at 1 Hz while the post is open, so the cadence the server advertises
- * is the one the client is already using — this publishes it rather than
- * changing it.
+ * The cadence of an open post and its comments (§1.10/D12). `useFeedItem` and
+ * `useComments` follow it.
+ *
+ * Five seconds since the launch load tests (2026-12-03), down from 1 Hz: an
+ * open post was the costliest screen to leave idle, and a new comment
+ * arriving within five seconds still reads as live. The poster's own comment
+ * shows at once regardless, since the client writes it through
+ * (`useCreateComment`) rather than waiting for a poll. The
+ * adaptive floor (src/http/adaptive-poll-floor.ts) can still slow this further
+ * under load.
  */
-const POST_POLL_AFTER_MS = 1_000;
+const POST_POLL_AFTER_MS = 5_000;
 
 export async function postRoutes(app: FastifyInstance): Promise<void> {
   defineRoute(app, {
@@ -946,7 +952,10 @@ export async function postRoutes(app: FastifyInstance): Promise<void> {
             // The group whose `:shortcode:` custom emoji resolve (OSO-431).
             groupId: subject.groupId,
             // §1.11: owned, unconsumed AND scope-compatible. See findUploads.
-            attachmentScope: { scope: "group", target: subject.groupId },
+            // OSO-1643: a groupless event's discussion takes files under `event`.
+            attachmentScope: viewer.groupless
+              ? { scope: "event", target: subject.containerId }
+              : { scope: "group", target: subject.groupId },
             // §1.12: rows, never bbcode. See the `polls` block below.
             pollSource: "rows",
             ...(body.polls !== undefined ? { polls: body.polls } : {}),
@@ -1346,6 +1355,7 @@ export async function postRoutes(app: FastifyInstance): Promise<void> {
                       ? `Regel ${rule.position}: ${rule.title}`
                       : "Skjult af en moderator"))
                 : null,
+              hide ? user.id : null,
             );
             if (subject.parentId != null) {
               await contentRepo.refreshThreadCounters(ctx, subject.rootId, {

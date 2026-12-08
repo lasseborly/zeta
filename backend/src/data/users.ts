@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { thetaVerifiedAtOf, USERS_ID } from "../db/verified.ts";
+import { forgetSessionsOf } from "../auth/session-cache.ts";
 import { ancestorIds } from "../db/tree.ts";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import {
@@ -186,6 +187,8 @@ export async function siteAdminContacts(
  */
 export async function setReviewAccount(ctx: DataContext, id: number, on: boolean): Promise<void> {
   await ctx.tx.update(users).set({ reviewAccount: on }).where(eq(users.id, id));
+  // `verification` reads `review_account` (src/db/verified.ts).
+  forgetSessionsOf(ctx.tx, id);
   if (on) {
     await ctx.tx
       .delete(memberships)
@@ -1096,8 +1099,11 @@ export async function removeBlock(
  * and the same act performed through `POST /conversations/{id}/reports
  * {block: true}` would leave different state.
  *
- * Every seat counted, left ones too, and two of them: the same definition of
- * "a 1:1" that `findDirectConversationId` uses. The viewer's own seat is live
+ * Every seat counted, left ones too, and two of them, and NOT A GROUP
+ * conversation (`is_group`, OSO-1713: a named group of two is no 1:1, and
+ * declining it would take the blocker out of a group chat and stop their
+ * invite link): the same definition of "a 1:1" that `findDirectConversationId`
+ * uses. The viewer's own seat is live
  * — a declined thread is already gone and is not re-declined.
  */
 export async function listDirectConversationIdsWith(
@@ -1124,6 +1130,7 @@ export async function listDirectConversationIdsWith(
         // A two-member group's chat is not the pair's DM (OSO-1017): blocking
         // one of them must not decline the group's chat for the other.
         isNull(conversations.groupId),
+        eq(conversations.isGroup, false),
         // The other one may have LEFT it: it is still their 1:1, and they can
         // come back to it (`rejoinConversation`), so the block reaches it too.
         sql`EXISTS (
@@ -1256,4 +1263,5 @@ export async function lockAccountDeletions(ctx: DataContext): Promise<void> {
  */
 export async function deleteAccount(ctx: DataContext, userId: number): Promise<void> {
   await ctx.tx.execute(sql`SELECT app_delete_account(${userId})`);
+  forgetSessionsOf(ctx.tx, userId);
 }

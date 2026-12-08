@@ -49,6 +49,7 @@
  * sheet — OSO-927), link previews, read marks.
  */
 import { reportable } from "../report/routes";
+import { grouplessEventOf } from "../events/discussion";
 import { useSingleTap } from "../ui/useDoubleTap";
 import { gateBlocks } from "../verification/gate";
 import * as Clipboard from "expo-clipboard";
@@ -298,9 +299,6 @@ function PostCardBody(props: PostCardProps) {
 
   const pending = post.publishedAt === null;
   const failed = pending && post.attachments.some((a) => a.status === "failed");
-  // Faded only while it sends; a hidden post says so with its Skjult chip, at
-  // full strength (a faded one was below 4.5:1).
-  const muted = pending && !failed;
   // Reagér's bar, for the "Reagér" in the post's menu to open.
   const likeButton = useRef<LikeButtonHandle>(null);
   const label = authorLabel(post, selfId, locale);
@@ -309,6 +307,8 @@ function PostCardBody(props: PostCardProps) {
   const hasBody = !!text.trim() || blockImages(post.bodyBlocks) > 0 || !!post.bodyBlocks?.some((b) => b.type === "rule");
   const permalink = postPermalink(post);
   const eventPost = !!post.permalink?.startsWith("/begivenheder/");
+  // A groupless event's post (OSO-1643): its group is hidden, never asked for.
+  const groupless = grouplessEventOf(post) !== null;
   const shareUrl = postShareUrl(post);
   // As the web: the YouTube links become a player (and rows, OSO-1520); the card is for the first OTHER link.
   const links = bodyLinks(post);
@@ -401,6 +401,8 @@ function PostCardBody(props: PostCardProps) {
             const patch = { isHidden: data.isHidden, can: data.can };
             setLocal({ base: props.post, patch });
             patchPostEverywhere(qc, post.id, patch);
+            // Off the moderation screen's Skjult tab (`adminKey`), in every group that lists it.
+            qc.invalidateQueries({ queryKey: ["admin"] });
           })
           .catch(() => say(tm.unhideFailed));
       case "pin":
@@ -463,7 +465,9 @@ function PostCardBody(props: PostCardProps) {
       }
       case "flag":
         // Its own page, over this one: the card says "Anmeldt ✓" once it is sent.
-        return openReport({ kind: "post", id: post.id, groupId: post.group.id }, () => {
+        // The group only for its rules, which only its route uses: a groupless event's post (OSO-1643)
+        // goes to Theta alone (`can.flag` false), and its group is hidden.
+        return openReport({ kind: "post", id: post.id, groupId: post.can.flag ? post.group.id : undefined }, () => {
           setFlagged(true);
           say(tm.reported);
         });
@@ -584,8 +588,8 @@ function PostCardBody(props: PostCardProps) {
     >
       {/* The post screen's heading (WCAG 1.3.1), as the web's sr-only h1: most posts have no title, so it is who wrote it, and the title after that. */}
       {variant === "detail" && <HiddenHeading>{tm.postByTitled(label.name, showPostTitle(post) ? post.title : null)}</HiddenHeading>}
-      {groupTab && <GroupTab group={post.group} onPress={() => onOpenGroup(post.group)} dimmed={muted} style={styles.tab} />}
-      <View style={[styles.head, muted && styles.dim]}>
+      {groupTab && <GroupTab group={post.group} onPress={() => onOpenGroup(post.group)} style={styles.tab} />}
+      <View style={styles.head}>
         {post.broadcast?.parent && (
           <Pressable onPress={() => onOpenGroup(post.broadcast!.parent!)} style={[styles.broadcast, { backgroundColor: t.greenBg }]} hitSlop={6} accessibilityRole="link">
             <Ionicons name="megaphone-outline" size={12} color={t.green} />
@@ -659,7 +663,7 @@ function PostCardBody(props: PostCardProps) {
         {hasBody && !onlyTheLink && (
           <Fold long={foldable} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={variant === "detail" ? t.bg : t.card} t={t}>
             {feed ? (
-              <Pressable onPress={tap(() => onOpenPost(post))} onLongPress={copyBody} delayLongPress={400}>
+              <Pressable onPress={tap(() => onOpenPost(post))} onLongPress={copyBody} delayLongPress={400} accessibilityRole="button" accessibilityHint={tm.opensPost}>
                 {body}
               </Pressable>
             ) : (
@@ -671,7 +675,7 @@ function PostCardBody(props: PostCardProps) {
         {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} compact={drawn.grid.length + drawn.videos.length + youtubeIds.length > 0} />}
       </View>
 
-      <View style={[styles.media, muted && styles.dim]}>
+      <View style={styles.media}>
         {youtubeIds.length > 0 && <YouTubeList ids={youtubeIds} active={active} t={t} rowsStyle={styles.gutter} />}
         <Attachments attachments={post.attachments} active={active} t={t} edge />
         {/* OSO-1192: a connected app's card, right under the body (the web's place for it). */}
@@ -699,7 +703,7 @@ function PostCardBody(props: PostCardProps) {
         <>
           {/* Reactions only: the comments, or a pinned card's count (OSO-901), are right below. */}
           {/* Always mounted, empty without reactions: the pills animate in and out (OSO-1242). */}
-          <View style={[hasReactions && styles.summary, muted && styles.dim]}>
+          <View style={hasReactions && styles.summary}>
             <ReactionChips counts={summary.counts} t={t} rows={4} onToggle={post.can.react ? toggle : (emoji) => setWho({ emoji })} onWho={(emoji) => setWho({ emoji })} />
           </View>
           {/* ICONS ONLY WHERE A THIRD IS TOO NARROW FOR ITS WORD (Niels,
@@ -710,7 +714,7 @@ function PostCardBody(props: PostCardProps) {
             <LikeButton
               ref={likeButton}
               summary={summary}
-              group={post.group}
+              group={groupless ? null : post.group}
               t={t}
               onPick={toggle}
               disabled={!post.can.react}
@@ -762,7 +766,7 @@ function PostCardBody(props: PostCardProps) {
                     <CommentRow
                       reply={r.reply}
                       comment={r.comment}
-                      group={post.group}
+                      group={groupless ? null : post.group}
                       selfId={selfId}
                       t={t}
                       unread={isUnread(r.comment)}
@@ -799,7 +803,8 @@ function PostCardBody(props: PostCardProps) {
       {!pending && (
         <ShareSheet
           open={sharing}
-          groupSlug={post.group.slug}
+          // Not a groupless event's hidden group (OSO-1643), which 404s to everybody.
+          groupSlug={groupless ? undefined : post.group.slug}
           isPublic={post.isPublic}
           t={t}
           onClose={() => setSharing(false)}
@@ -847,7 +852,6 @@ const styles = StyleSheet.create({
   // In a list, the web's card (PostCard.tsx: rounded-card, border): inset on the
   // grey ground so each post reads as one thing. The post screen fills the width.
   inset: { marginHorizontal: CARD_INSET, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
-  dim: { opacity: 0.6 },
   head: { paddingHorizontal: GUTTER, gap: 8 },
   broadcast: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   broadcastText: { fontSize: 12, fontWeight: "500" },

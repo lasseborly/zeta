@@ -2,9 +2,8 @@ import { defineMessages } from "../core";
 
 /**
  * "Inviter en ven" on the web (OSO-1015; "Inviter til Theta" until open
- * signup, 2026-12-04): a member's own invitation links. The app's screen says
- * the same (mobile/src/i18n/messages/invites.ts); the web copies where the
- * app shares.
+ * signup, 2026-12-04): a member's own invitation links. The web's alone: the
+ * app has no screen for it since 2026-12-08, and opens this page.
  */
 export default defineMessages({
   da: {
@@ -161,7 +160,7 @@ export default defineMessages({
     defaultMessage: "Lad os få vores fællesskaber ud af big techs klør? Opret en konto på Theta, et non-profit alternativ til sociale medier, og kom med i grupperne.",
     recommend: "Eqimattanik inassuteqarit",
     searchGroups: "Eqimattanik ujaasigit",
-    membersOnly: "Ilaasortanut kisimi, inassutigineqarsinnaanngilaq",
+    membersOnly: "Taamaallaat ilaasortanut, inassutigineqarsinnaanngilaq",
     groupsHint: "Eqimattat inassutaannaapput. Namminneq ilaasortanngussapput, eqimattallu matoqqasut suli akuersisussaapput.",
     groupsFailed: "Eqimattatit aaneqarsinnaanngillat.",
     create: "Linki pilersiguk",
@@ -172,14 +171,12 @@ export default defineMessages({
     madeNoUrl: "Linki pilersinneqarpoq - Ikinngutit qaaqqukkit-mit assilisinnaavat.",
     linkLabel: "Qaaqqusissummut linki",
     withGroup: "Eqimattaq una aqqutigalugu Thetamut qaaqqusigit.",
-    notifySignups: "Kontomik pilersitsisoqarnerani nalunaarut",
+    notifySignups: "Kontomik pilersitsineq pillugu nalunaarut",
     notifySignupsHint: "Linki atorlugu kontomik pilersitsisoqarpat nalunaarfigineqassaatit.",
     couldNotSaveNotify: "Inissiiffik toqqorneqarsinnaanngilaq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646). "Inviter en ven" (2026-12-04).
   klPending: [
-    "cannotInvite", "couldNotSaveNotify", "membersOnly", "notifySignups", "notifySignupsHint",
-    // "Inviter en ven" (2026-12-04)
     "title", "heroEyebrow", "heroTitle", "heroBody", "signups", "linkActions", "edit", "deleteLink",
     "deactivated", "deactivate", "deactivating", "deactivateTitle", "couldNotDeactivate", "couldNotSave",
     "linkTitle", "editTitle", "personalHeading", "personalBody", "label", "message", "removeMessage",

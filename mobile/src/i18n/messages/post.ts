@@ -74,6 +74,9 @@ export default defineMessages({
     publishedWhenVideoReady: "Udgives, når videoen er klar",
     videoFailedOnly: "Videoen kunne ikke behandles, og der er ikke andet i opslaget end den.",
     videoFailedRemove: "Videoen kunne ikke behandles. Fjern den, så bliver opslaget slået op.",
+    /** A comment's own line while its video waits (the web's cComments): `publishedWhenVideoReady` while it is processed. */
+    commentVideoFailedOnly: "Videoen kunne ikke behandles, og kommentaren er kun den.",
+    commentVideoFailedRemove: "Videoen kunne ikke behandles. Fjern den, så bliver kommentaren slået op.",
     /** The comment view's "+" buttons (the web's cComments, OSO-646). */
     gapComments: (n: number) => `${n} ${n === 1 ? "kommentar" : "kommentarer"}`,
     gapReplies: (n: number) => `Vis svar (${n})`,
@@ -210,6 +213,8 @@ export default defineMessages({
     publishedWhenVideoReady: "Will be published when the video is ready",
     videoFailedOnly: "The video couldn't be processed, and there's nothing else in the post.",
     videoFailedRemove: "The video couldn't be processed. Remove it and the post will be published.",
+    commentVideoFailedOnly: "The video couldn't be processed, and it's all the comment contains.",
+    commentVideoFailedRemove: "The video couldn't be processed. Remove it and the comment will be posted.",
     gapComments: (n) => `${n} ${n === 1 ? "comment" : "comments"}`,
     gapReplies: (n) => `Show replies (${n})`,
     gapEarlier: (n) => `Show ${n} earlier ${n === 1 ? "comment" : "comments"}`,
@@ -286,11 +291,9 @@ export default defineMessages({
     authorIsTold: "Allattoq aalajangiineq pillugu nalunaarfigineqassaaq.",
     citeRule: " Malittarisassaq unioqqutinneqartoq innersuussutigisinnaavat.",
     breaksRule: "Malittarisassamik unioqqutitsineq? (pisariaqanngitsoq)",
-    // Unreviewed Greenlandic (OSO-1311): the web's (lib/i18n/messages/cReport.ts).
     cannotReport: "Una nalunaarutigisinnaanngilat.",
     optionalReason: "Pissutaa (piumagaanni)...",
     anonymous: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (OSO-1263)
     newComment: "Nutaaq",
     youAnonymous: "Illit (ateqanngitsutut)",
     writtenByBot: "AI-bottimit allanneqarpoq, inummit allanneqanngilaq",
@@ -303,7 +306,7 @@ export default defineMessages({
     pinFailed: "Allagarsiussaq nipputinneqarsinnaanngilaq. Misileeqqigit.",
     unpinFailed: "Allagarsiussaq kaanngartinneqarsinnaanngilaq. Misileeqqigit.",
     sharedInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarpoq",
-    alreadyInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermiireerpoq",
+    alreadyInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermeereerpoq",
     shareInChatFailed: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarsinnaanngilaq. Misileeqqigit.",
     makePublicFailed: "Allagarsiussaq tamanut ammasunngortinneqarsinnaanngilaq. Misileeqqigit.",
     makePrivateFailed: "Allagarsiussaq matoqqasunngortinneqarsinnaanngilaq. Misileeqqigit.",
@@ -336,17 +339,17 @@ export default defineMessages({
     fromGroup: (name) => `${klCase(name, "-mit", "-imit")}`,
     edited: "aaqqissorneqarpoq",
     pinned: "Nipputitsitaq",
-    // Unreviewed Greenlandic (OSO-1339): commentActions' pattern, with the name after it.
-    postActions: (name) => `Allagarsiussamut iliuutsit: ${name}`,
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): postActions' pattern with *oqaaseqaat*, comment.
+    postActions: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussanut iliuutsit`,
     commentActions: (name) => `Oqaaseqaammut iliuutsit: ${name}`,
     publishedWhenVideoReady: "Video piareerpat saqqummiunneqassaaq",
     videoFailedOnly: "Video suliarineqarsinnaanngilaq, allagarsiussarlu taannaannarmik imaqarpoq.",
     videoFailedRemove: "Video suliarineqarsinnaanngilaq. Peeruk, taava allagarsiussaq saqqummiunneqassaaq.",
+    // Unreviewed Greenlandic, as the web's cComments.
+    commentVideoFailedOnly: "Video suliarineqarsinnaanngilaq, oqaaseqaallu taannaannarmik imaqarpoq.",
+    commentVideoFailedRemove: "Video suliarineqarsinnaanngilaq. Peeruk, taava oqaaseqaat saqqummiunneqassaaq.",
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
-    // Unreviewed Greenlandic (OSO-1411), as the web's.
-    gapEarlier: (n) => (n === 1 ? "Oqaaseqaat siusinnerusoq takutiguk" : `Oqaaseqaatit siusinnerusut ${n} takutikkit`),
+    gapEarlier: (n) => (n === 1 ? "Siusinnerusukkut oqaaseqaatit takuuk" : `Siusinnerusukkut oqaaseqaatit ${n} takukkit`),
     newSince: (n) => (n === 1 ? "nutaaq 1" : `nutaat ${n}`),
     commentDeleted: "Oqaaseqaat una peerneqarpoq",
     editedSuffix: " · aaqqissorneqarpoq",
@@ -359,9 +362,9 @@ export default defineMessages({
     openFile: (name) => `${name} ammaruk`,
     shareFile: (name) => `${name} siammaruk`,
     pickFileToFile: "Fili allakkianut ilanngunneqartussaq toqqaruk.",
-    pickFolderFor: (name) => `Mappimik toqqaagit: ${name}`,
+    pickFolderFor: (name) => `${klCase(name, "-mi", "-imi")} mappimik toqqaagit`,
     addingToDocuments: "Fili ilanngunneqarpoq…",
-    alreadyInDocuments: "Fili eqimattap allakkiaaniireerpoq.",
+    alreadyInDocuments: "Fili eqimattap allakkiartaaneereerpoq.",
     noFolder: "Allakkiani toqqaannartumik",
     addedToDocuments: "Fili maanna eqimattap allakkiaaniippoq.",
     addToDocumentsFailed: "Fili ilanngunneqarsinnaanngilaq. Misileeqqigit.",
@@ -383,16 +386,12 @@ export default defineMessages({
     holdForOther: "Qisuariarneq alla toqqarniarlugu tigummiuk",
     chooseReaction: "Qisuariarneq toqqaruk",
     reactionPill: (emoji, n) => `${emoji} ${n}`,
-    // Unreviewed Greenlandic (2026-11-23, OSO-1339): *amerlanerit* (more), *takutikkit* (show).
     morePills: "Takusassat ilakkit",
     morePillsLabel: (n) => `Qisuariarnerit allat ${n} takutikkit`,
     // Unreviewed Greenlandic (OSO-1339).
-    // Unreviewed Greenlandic (OSO-1339).
     pillHint: "Kikkut qisuariarsimanersut takutippai",
-    // Unreviewed Greenlandic (OSO-1339).
-    addMine: "Illit qisuariarnerit ilanngukkiuk",
-    // Unreviewed Greenlandic (OSO-1339).
-    removeMine: "Illit qisuariarnerit peeruk",
+    addMine: "Qisuariarnitit ilanngutikkit",
+    removeMine: "Qisuariaatit peeruk",
     shareImage: "Asseq siammaruk",
     image: "Asseq",
     group: "Eqimattaq",
@@ -415,11 +414,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "addMine", "addToDocumentsFailed", "addedToDocuments",
-    "addingToDocuments", "alreadyInChat", "alreadyInDocuments", "audio", "cannotReport",
-    "commentActions", "gapEarlier", "menu", "morePills", "morePillsLabel", "moreVideos",
-    "newComment", "newSince", "noFolder", "pickFileToFile", "pickFolderFor", "pillHint",
-    "postActions", "postByTitled", "reactionPill", "removeMine", "shareInChatFailed",
-    "sharedInChat", "youTubeRow",
+    "commentVideoFailedOnly", "commentVideoFailedRemove",
   ],
 });

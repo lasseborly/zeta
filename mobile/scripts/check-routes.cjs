@@ -332,17 +332,21 @@ eq(r.nativeRouteFor("/begivenheder/4/rediger"), null);
 
 // The welcome screen (OSO-974) is native, at the web's path.
 assert.strictEqual(r.nativeRouteFor("/velkommen"), "/velkommen");
-// "Inviter til Theta" (OSO-975) is native only, at a path the web leaves free.
-assert.strictEqual(r.nativeRouteFor("/inviter"), "/inviter");
+// "Inviter til Theta" is the web's alone (2026-12-08): Native opens the web page.
+assert.strictEqual(r.nativeRouteFor("/inviter"), null);
+assert.strictEqual(r.nativeRouteFor("/inviter/nyt-link?grupper=4,7"), null);
 // The web's phone pages (OSO-1532) open Native's own screens.
-assert.strictEqual(r.nativeRouteFor("/inviter/nyt-link?grupper=4,7"), "/inviter-nyt?grupper=4,7");
-assert.strictEqual(r.nativeRouteFor("/inviter/nyt-link"), "/inviter-nyt");
 assert.strictEqual(r.nativeRouteFor("/beskeder/om/12"), "/beskeder/om/12");
 assert.strictEqual(r.nativeRouteFor("/anmeld?opslag=5&gruppe=71"), "/rapporter?kind=post&id=5&group=71");
 assert.strictEqual(r.nativeRouteFor("/anmeld?kommentar=9"), "/rapporter?kind=comment&id=9");
 assert.strictEqual(r.nativeRouteFor("/anmeld?samtale=3&person=8&bloker=1"), "/rapporter?kind=user&conversation=3&user=8&block=1");
 assert.strictEqual(r.nativeRouteFor("/anmeld?gruppe=71"), "/rapporter?kind=group&id=71"); // OSO-1527: the group itself
 assert.strictEqual(r.hrefFor("/anmeld?opslag=5"), "/rapporter?kind=post&id=5");
+// A group conversation's invite link has its own join page, on Beskeder's stack (OSO-1713); any other invitation is the web's.
+assert.strictEqual(r.nativeRouteFor("/invitationer/samtale/a.b-c"), "/beskeder/invitation?token=a.b-c");
+assert.strictEqual(r.hrefFor("/invitationer/samtale/abc"), "/beskeder/invitation?token=abc");
+assert.strictEqual(r.nativeRouteFor("/invitationer/abc"), null);
+assert.strictEqual(r.nativeRouteFor("/invitationer/personlig/abc"), null);
 
 // The page's link regex (bridge.ts) says yes exactly where the table does.
 const own = "/profil/12";
@@ -354,7 +358,7 @@ const samples = [
   "/grupper/h%C3%B8st", "/grupper/h%C3%B8st/opslag/3", "/grupper/opret/opslag/3", "/grupper/mine/opslag/3",
   "/opslag/9", "/opslag/x", "/begivenheder/4", "/begivenheder/4/diskussion", "/beskeder", "/beskeder/3",
   "/beskeder/ny", "/beskeder/anmodninger", "/beskeder/x", "/profil/12", "/profil/12/", "/profil/123", "/profil/13",
-  "/login", "/invitationer/abc", "/", "/soeg",
+  "/login", "/invitationer/abc", "/invitationer/samtale/abc", "/invitationer/samtale/abc/", "/invitationer/samtale", "/", "/soeg",
   "/grupper/haven/begivenheder", "/grupper/haven/medier", "/grupper/haven/dokumenter", "/grupper/haven/dokumenter/7",
   "/grupper/haven/dokumenter/x", "/grupper/haven/undergrupper", "/grupper/haven/emojis", "/grupper/haven/admin/",
   "/grupper/haven/admin/anmodninger", "/grupper/haven/admin/moderering", "/grupper/haven/admin/spam",
@@ -363,7 +367,7 @@ const samples = [
   "/grupper/haven/admin/bot", "/grupper/haven/admin/x", "/begivenheder", "/begivenheder/", "/indstillinger/konto",
   "/indstillinger/notifikationer", "/indstillinger/privatliv", "/indstillinger/udseende", "/indstillinger/verificering",
   "/indstillinger/eksperimentelt", "/profil", "/profil/x", "/grupper/opret/medlemmer", "/grupper/mine/admin",
-  "/velkommen", "/velkommen/", "/velkommen/x", "/inviter", "/inviter/", "/inviter/x",
+  "/velkommen", "/velkommen/", "/velkommen/x", "/inviter", "/inviter/", "/inviter/x", "/inviter/nyt-link",
   "/begivenheder/opret", "/begivenheder/opret/", "/begivenheder/opret/x", "/begivenheder/4/rediger",
   "/afgoerelser/12", "/afgoerelser/12/", "/begivenheder/4/opslag/9", "/begivenheder/4/opslag/9/", "/begivenheder/4/opslag", "/begivenheder/4/opslag/x", "/afgoerelser", "/afgoerelser/x",
 ];

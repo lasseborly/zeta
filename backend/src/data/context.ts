@@ -1,4 +1,6 @@
 import { sql } from "drizzle-orm";
+import type { Sql } from "postgres";
+import { txSql as transactionSql } from "../db/tx-sql.ts";
 import { db, readDb } from "../db/client.ts";
 import { withViewer } from "../db/rls.ts";
 import { replicaTransactions } from "../lib/metrics.ts";
@@ -30,6 +32,26 @@ export interface DataContext {
   readonly tx: Tx;
   /** The transaction is on the read replica (`withReplicaData`). */
   readonly onReplica?: boolean;
+}
+
+/**
+ * THE postgres.js HANDLE UNDER `ctx.tx`, for the few statements on a hot poll
+ * path that are written as postgres.js tagged templates instead of Drizzle
+ * (see `unreadNotificationCount`; each says why it is raw).
+ *
+ * IT IS THE TRANSACTION, NOT THE POOL: src/db/tx-sql.ts hands back the client
+ * Drizzle's postgres-js driver keeps for this transaction, and throws for
+ * anything that is not one. So a statement sent on it runs on the one
+ * connection and inside the one transaction `withViewer` ran
+ * `set_config('app.user_id', …, true)` on: the same viewer, the same RLS, the
+ * same snapshot as every Drizzle read in the request.
+ *
+ * Tagged templates on it are prepared: the pools in src/db/client.ts set
+ * `prepare: !transactionPooling`, and postgres.js prepares a tagged template
+ * unless that is false.
+ */
+export function txSql(ctx: DataContext): Sql {
+  return transactionSql(ctx.tx);
 }
 
 /**
@@ -192,16 +214,14 @@ export async function cancellable<T>(
  * `request.data()` and a write done in another protects nothing.
  */
 /**
- * THE REGISTRY IS EMPTY TODAY. Its only entry was the remote-account
- * subscription cap, and that feature was removed (ruling O-23); the mechanism
- * is kept because the next cap will need it and because
- * `src/http/idempotency.ts` reasons against it. `LockScopeId` is therefore
- * `never` until an entry is added, which is the honest type: with no declared
- * namespace there is no valid call, and adding one line here re-enables the
- * function without weakening the "every caller declares its own namespace"
- * rule above.
+ * THE REGISTRY. Its first entry was the remote-account subscription cap,
+ * removed with that feature (ruling O-23); the per-day group caps
+ * (2026-12-07) are the next. Every caller declares its own namespace here.
  */
-export const LockScope = {} as const satisfies Record<string, number>;
+export const LockScope = {
+  /** The per-day caps on new groups (`POST /groups`, and a Skjult group made listed). */
+  groupCreation: 1,
+} as const satisfies Record<string, number>;
 
 export type LockScopeId = (typeof LockScope)[keyof typeof LockScope];
 

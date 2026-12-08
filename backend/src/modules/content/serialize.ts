@@ -193,6 +193,8 @@ export function serializeAttachment(
     width: row.width,
     height: row.height,
     durationSeconds: row.durationSeconds,
+    waveform: row.waveform,
+    unplayable: row.kind === "audio" && row.unplayable,
     // Only ever written for an image (`resolveStructured`, `resolveAttachments`).
     altText: row.altText,
   };
@@ -626,6 +628,7 @@ export function serializePostCard(
   return {
     id: row.id,
     group: groupSummary({ id: row.groupId, name: row.groupName }),
+    ...(row.discussionEvent ? { discussionEvent: row.discussionEvent } : {}),
     author:
       anonymous || row.authorId == null
         ? null

@@ -93,6 +93,8 @@ function fixtureVideo(id: number, status: "processing" | "ready", filename = "f�
     posterUrl: ready ? "https://picsum.photos/seed/theta-video/960/540" : null,
     hlsUrl: ready ? "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" : null,
     durationSeconds: ready ? 596 : null,
+    waveform: null,
+    unplayable: false,
     filename,
     contentType: "video/quicktime",
     filesize: 0,
@@ -115,6 +117,8 @@ function fixtureImage(id: number, width: number, height: number): Attachment {
     posterUrl: null,
     hlsUrl: null,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     filename: "billede.jpg",
     contentType: "image/jpeg",
     filesize: 0,
@@ -164,7 +168,7 @@ const a: Message[] = [
 a.push(
   msg(11, ANNA, 4, "Perfekt. Kan du også tage lidt ekstra stole med, hvis du har?", {
     replyToMessageId: a[4].id,
-    replyTo: { id: a[4].id, author: ME, importedAuthorName: null, excerpt: "Jeg har købt ind til en stor bulgursalat med granatæble" },
+    replyTo: { id: a[4].id, author: ME, importedAuthorName: null, excerpt: "Jeg har købt ind til en stor bulgursalat med granatæble", attachmentKind: null },
   }),
 );
 messages.set(11, a);
@@ -248,7 +252,7 @@ function conv(cid: number, others: UserSummary[], extra: Partial<Conversation> =
     unreadCount: 0,
     hasUnseenActivity: false,
     lastReadMessageId: last.id,
-    can: { reply: true, accept: false, decline: false, leave: true, mute: true, markRead: true, markUnread: true, addParticipants: true, rename: others.length > 1 || !!extra.name, report: true, call: false },
+    can: { reply: true, accept: false, decline: false, leave: true, mute: true, markRead: true, markUnread: true, addParticipants: true, rename: others.length > 1 || !!extra.name, report: true, call: false, inviteLink: others.length > 1, removeParticipants: others.length > 1 },
     ...extra,
   };
 }
@@ -256,7 +260,7 @@ function conv(cid: number, others: UserSummary[], extra: Partial<Conversation> =
 const conversations = new Map<number, Conversation>([
   [11, conv(11, [ANNA], { unreadCount: 1, lastReadMessageId: a[a.length - 2].id })],
   [12, conv(12, [JONAS, MAJA, PETER], { name: "Haveudvalget" })],
-  [13, conv(13, [PETER], { state: "pending", isRequest: true, unreadCount: 1, lastReadMessageId: null, can: { reply: true, accept: true, decline: true, leave: false, mute: false, markRead: true, markUnread: false, addParticipants: false, rename: false, report: true, call: false } })],
+  [13, conv(13, [PETER], { state: "pending", isRequest: true, unreadCount: 1, lastReadMessageId: null, can: { reply: true, accept: true, decline: true, leave: false, mute: false, markRead: true, markUnread: false, addParticipants: false, rename: false, report: true, call: false, inviteLink: false, removeParticipants: false } })],
   [14, (() => {
     messages.set(14, [
       // Still with "Bunny": held back from Maja, shown only to its author.
@@ -372,6 +376,8 @@ export function handle({ method, path, query, body }: ApiRequest): ApiResponse {
           posterUrl: null,
           hlsUrl: null,
           durationSeconds: null,
+          waveform: null,
+          unplayable: false,
           filename: f?.name ?? `fil-${i}`,
           contentType: f?.type ?? null,
           filesize: 0,
@@ -381,7 +387,7 @@ export function handle({ method, path, query, body }: ApiRequest): ApiResponse {
       });
       const created = msg(id, ME, 0, String(b.bodyMarkdown), {
         attachments: attached,
-        ...(quoted ? { replyToMessageId: quoted.id, replyTo: { id: quoted.id, author: quoted.author, importedAuthorName: quoted.importedAuthorName ?? null, excerpt: quoted.bodyMarkdown ?? "" } } : {}),
+        ...(quoted ? { replyToMessageId: quoted.id, replyTo: { id: quoted.id, author: quoted.author, importedAuthorName: quoted.importedAuthorName ?? null, excerpt: quoted.bodyMarkdown ?? "", attachmentKind: quoted.attachments[0]?.kind ?? null } } : {}),
       });
       // A video holds the message back, seen only by its author, until "Bunny" is done.
       const video = created.attachments.find((x) => x.kind === "video");

@@ -50,12 +50,13 @@ import authMessages from "../i18n/messages/auth";
 import common from "../i18n/messages/common";
 import feedbackMessages from "../i18n/messages/feedback";
 import m from "../i18n/messages/profile";
-import invites from "../i18n/messages/invites";
 import settings from "../i18n/messages/settings";
 import { useConfirm } from "../ui/confirm";
+import { CoverButton } from "../ui/CoverButton";
 import { FeedbackIcon, Feather, Ionicons, MessagesIcon } from "../ui/icons";
 import { CropModal, pickForCrop, type CropSource } from "../ui/CropModal";
 import { BRAND_COVER } from "../ui/GradientButton";
+import { KeepColours } from "../ui/KeepColours";
 import { IconButton } from "../ui/IconButton";
 import { SheetRow, SheetRows } from "../ui/SheetRow";
 import { Sheet } from "../ui/Sheet";
@@ -144,7 +145,6 @@ export function ProfileScreen({ id }: { id: number }) {
 
   const auth = useAuthMaybe();
   const ts = useT(settings);
-  const ti = useT(invites);
   const [signingOut, setSigningOut] = useState(false);
   // Someone else's "…": the app's own bottom drawer, as everywhere else — not
   // the system's alert box Android drew (Thea, 2026-10-08).
@@ -366,8 +366,6 @@ export function ProfileScreen({ id }: { id: number }) {
         {own && (
           <View style={styles.pageButtons}>
             <Button variant="secondary" icon="settings-outline" label={tm.settings} onPress={() => openPath("/indstillinger")} style={styles.button} />
-            {/* Your own invitation links (OSO-975) — gone when a Theta admin has switched "Kan invitere" off. */}
-            {me?.can.invite && <Button variant="secondary" icon="person-add-outline" label={ti.title} onPress={() => openPath("/inviter")} style={styles.button} />}
             {/* The site administration (the web header's shield), here rather than in the dock (OSO-961). */}
             {me?.can.administerSite && <Button variant="secondary" icon="shield-outline" label={tm.admin} onPress={() => openPath("/admin")} style={styles.button} />}
             {/* Besides the feed's bulb, the one other way in (OSO-1085). */}
@@ -463,22 +461,17 @@ function Header({ profile, own, t, onEdit }: { profile: UserProfile; own: boolea
   return (
     <View>
       <View style={[styles.cover, { aspectRatio: undefined, height: coverHeight }]}>
-        {cover ? (
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-        ) : (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_COVER }]} />
-        )}
-        {own && (
-          <Pressable
-            onPress={() => void pickForCrop().then(setCrop, unreadable)}
-            disabled={busy === "cover"}
-            accessibilityRole="button"
-            style={styles.coverButton}
-          >
-            {busy === "cover" ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
-            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "500" }}>{tm.changeCover}</Text>
-          </Pressable>
-        )}
+        {/* The cover and "Skift cover" on it keep their colours together under Smart Invert. */}
+        <KeepColours>
+          {cover ? (
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_COVER }]} />
+          )}
+          {own && (
+            <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, unreadable)} busy={busy === "cover"} />
+          )}
+        </KeepColours>
       </View>
       {/* The picture, and Redigér at the right end just under the cover —
           where an event's edit button sits (the web's profile does the same). */}
@@ -499,7 +492,8 @@ function Header({ profile, own, t, onEdit }: { profile: UserProfile; own: boolea
       >
         {avatar && <Image source={{ uri: avatar }} style={styles.avatar} contentFit="cover" accessibilityIgnoresInvertColors />}
         {own && (
-          <View style={[styles.camera, { backgroundColor: t.surface, borderColor: t.bg }]}>
+          // Høj kontrast: an edge in the text's colour, as every tappable thing has there; otherwise the page's own colour rings it off the picture.
+          <View style={[styles.camera, { backgroundColor: t.surface, borderColor: t.contrast ? t.text : t.bg }]}>
             {busy === "avatar" ? <ActivityIndicator size="small" color={t.muted} /> : <Ionicons name="camera-outline" size={16} color={t.muted} />}
           </View>
         )}
@@ -588,7 +582,7 @@ function SharedGroups({ profile, t, openPath }: { profile: UserProfile; t: Theme
 function MessageButton({ t, userId, name }: { t: Theme; userId: number; name: string }) {
   const tm = useT(m);
   const { go, busy, isRequest } = useMessagePerson(userId, name);
-  return <Button icon={<MessagesIcon size={17} color={t.primaryText} />} label={isRequest ? tm.replyToRequest : tm.sendMessage} onPress={go} busy={busy} style={styles.button} />;
+  return <Button icon={<MessagesIcon size={17} color={t.onPrimarySolid} />} label={isRequest ? tm.replyToRequest : tm.sendMessage} onPress={go} busy={busy} style={styles.button} />;
 }
 
 /**
@@ -607,7 +601,7 @@ function RefusedMessageButton({ t, userId, name }: { t: Theme; userId: number; n
   return (
     <View style={{ gap: 6 }}>
       {/* The reason is the Text under it, read once; not also the button's hint. */}
-      <Button icon={<MessagesIcon size={17} color={t.primaryText} />} label={tm.sendMessage} onPress={() => {}} disabled style={styles.button} />
+      <Button icon={<MessagesIcon size={17} color={t.onPrimarySolid} />} label={tm.sendMessage} onPress={() => {}} disabled style={styles.button} />
       <Text style={{ color: t.muted, fontSize: 14 }}>{reason}</Text>
     </View>
   );
@@ -818,7 +812,6 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: "row", alignItems: "center", gap: 4 },
   // The web's cropper ratio for a profile (lib/coverAspect): 16:5.
   cover: { width: "100%", aspectRatio: PROFILE_COVER_ASPECT, overflow: "hidden" },
-  coverButton: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)" },
   editCorner: { position: "absolute", right: GUTTER, top: 16 },
   avatarWrap: { width: AVATAR + 8, height: AVATAR + 8, borderRadius: (AVATAR + 8) / 2, borderWidth: 4, marginTop: -(AVATAR + 8) / 2, marginLeft: GUTTER },
   page: { paddingVertical: 12, paddingHorizontal: CARD_INSET },

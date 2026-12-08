@@ -17,6 +17,7 @@ export default defineMessages({
     noParticipants: "Ingen deltagere",
     /** Who a 1:1 is with once the other person has deleted their account. */
     deletedPerson: "Slettet bruger",
+    newGroupChat: "Ny gruppesamtale",
     /** You, as a note-to-self conversation and the picker's row for it. */
     yourself: (name: string) => `${name} (dig)`,
 
@@ -27,8 +28,18 @@ export default defineMessages({
     noMessagesYet: "Ingen beskeder endnu",
     /** Read out when somebody else writes in the open conversation (OSO-1339). */
     newMessagesArrived: (n: number) => (n === 1 ? "1 ny besked" : `${n} nye beskeder`),
-    /** The inbox's search (OSO-1280): people's and conversations' names, never message text. */
-    searchLabel: "Søg efter person eller samtale",
+    /** The inbox's search: names (OSO-1280) and the messages' own text (OSO-815). */
+    searchLabel: "Søg i beskeder",
+    /** The header panel's search (OSO-1448): names only. */
+    searchNamesLabel: "Søg efter person eller samtale",
+    /** OSO-815: the search's two lists, under the field. */
+    searchPeople: "Personer",
+    searchMessages: "Beskeder",
+    searchFurther: "Søg længere tilbage",
+    searchingMessages: "Søger i beskederne…",
+    searchFailed: "Kunne ikke søge i beskederne",
+    messageHits: (n: number, more: boolean) => (more ? `Over ${n} beskeder` : n === 1 ? "1 besked" : `${n} beskeder`),
+    messageGone: "Beskeden findes ikke længere",
     /** The switch under the search (OSO-1339): every conversation, or the unread ones. */
     showLabel: "Vis samtaler",
     noMatches: "Ingen samtaler matcher",
@@ -98,7 +109,6 @@ export default defineMessages({
         {name} {isGroup ? "vil starte en gruppesamtale med dig" : "har sendt dig en besked"}
       </>
     ),
-    imageOnly: "📷 Billede",
     moreWaiting: (n: number) => `+${n} ${n === 1 ? "besked mere" : "beskeder mere"} venter`,
     requestNotTold: (firstName: string) =>
       `Hverken en accept eller et afvis giver ${firstName} besked om, hvad du valgte. Afviser du, forsvinder samtalen for altid.`,
@@ -116,11 +126,28 @@ export default defineMessages({
     notFound: "Samtalen findes ikke",
     threadFailed: "Samtalen kunne ikke hentes. Prøv igen.",
     loadOlder: "Hent ældre beskeder",
+    loadNewer: "Hent nyere beskeder",
 
     // Replying.
-    replyingTo: (name: string) => `Svarer på ${name}`,
+    replyingTo: (name: string) => `Svarer ${name}`,
+    replyingToSelf: "Svarer dig selv",
     cancelReply: "Annullér svar",
-    quoteGone: "Beskeden er ikke længere tilgængelig",
+    quoteGone: "Beskeden er slettet",
+    // A quoted message with no words whose kind is not known (an upload still
+    // being processed): a neutral word, never an empty quote.
+    quoteNoWords: "Vedhæftning",
+    // The line over a reply's quote: who answered whom, by first name.
+    repliedYouTo: (to: string) => `Du svarede ${to}`,
+    repliedToYou: (from: string) => `${from} svarede dig`,
+    repliedTo: (from: string, to: string) => `${from} svarede ${to}`,
+    repliedYouSelf: "Du svarede dig selv",
+    repliedSelf: (from: string) => `${from} svarede sig selv`,
+    // …and over a quote whose message is gone.
+    repliedGoneYou: "Du svarede på en besked",
+    repliedGone: (from: string) => `${from} svarede på en besked`,
+    // The quote, for a screen reader.
+    quoteLabel: (to: string, text: string) => `Svar til ${to}: ${text}`,
+    quoteLabelYou: (text: string) => `Svar til dig: ${text}`,
 
     // The composer.
     composerPlaceholder: "Skriv en besked…",
@@ -137,6 +164,7 @@ export default defineMessages({
     unknownPerson: "Unknown",
     noParticipants: "No participants",
     deletedPerson: "Deleted user",
+    newGroupChat: "New group chat",
     yourself: (name) => `${name} (you)`,
 
     heading: "Messages",
@@ -144,7 +172,15 @@ export default defineMessages({
     inboxFailed: "Couldn't load your messages. Please try again.",
     noMessagesYet: "No messages yet",
     newMessagesArrived: (n) => (n === 1 ? "1 new message" : `${n} new messages`),
-    searchLabel: "Search for a person or conversation",
+    searchLabel: "Search messages",
+    searchNamesLabel: "Search for a person or conversation",
+    searchPeople: "People",
+    searchMessages: "Messages",
+    searchFurther: "Search further back",
+    searchingMessages: "Searching the messages…",
+    searchFailed: "Couldn't search the messages",
+    messageHits: (n, more) => (more ? `More than ${n} messages` : n === 1 ? "1 message" : `${n} messages`),
+    messageGone: "The message is no longer there",
     showLabel: "Show conversations",
     noMatches: "No conversations match",
     noUnread: "No unread messages",
@@ -199,7 +235,6 @@ export default defineMessages({
         {name} {isGroup ? "wants to start a group conversation with you" : "has sent you a message"}
       </>
     ),
-    imageOnly: "📷 Image",
     moreWaiting: (n) => `+${n} more ${n === 1 ? "message" : "messages"} waiting`,
     requestNotTold: (firstName) =>
       `${firstName} won't be told whether you accept or decline. If you decline, the conversation is gone for good.`,
@@ -216,10 +251,22 @@ export default defineMessages({
     notFound: "This conversation doesn't exist",
     threadFailed: "Couldn't load the conversation. Please try again.",
     loadOlder: "Load older messages",
+    loadNewer: "Load newer messages",
 
     replyingTo: (name) => `Replying to ${name}`,
+    replyingToSelf: "Replying to yourself",
     cancelReply: "Cancel reply",
-    quoteGone: "This message is no longer available",
+    quoteGone: "This message was deleted",
+    quoteNoWords: "Attachment",
+    repliedYouTo: (to) => `You replied to ${to}`,
+    repliedToYou: (from) => `${from} replied to you`,
+    repliedTo: (from, to) => `${from} replied to ${to}`,
+    repliedYouSelf: "You replied to yourself",
+    repliedSelf: (from) => `${from} replied to themselves`,
+    repliedGoneYou: "You replied to a message",
+    repliedGone: (from) => `${from} replied to a message`,
+    quoteLabel: (to, text) => `Reply to ${to}: ${text}`,
+    quoteLabelYou: (text) => `Reply to you: ${text}`,
 
     composerPlaceholder: "Write a message…",
     composerLabel: "Write a message",
@@ -235,19 +282,24 @@ export default defineMessages({
 
     unknownPerson: "Ilisimaneqanngitsoq",
     noParticipants: "Peqataasoqanngilaq",
-    // Unreviewed Greenlandic: cModeration's "atuisumit peerneqarsimasumit", as the subject.
     deletedPerson: "Atuisoq peerneqarsimasoq",
-    // Unreviewed Greenlandic: "illit" as in youParticipant.
+    newGroupChat: "Eqimattatut oqaloqatigiinneq nutaaq",
     yourself: (name) => `${name} (illit)`,
 
     heading: "Oqariartuutit",
     newMessage: "Oqariartuut nutaaq",
     inboxFailed: "Oqariartuutit aaneqarsinnaanngillat. Misileeqqigit.",
     noMessagesYet: "Oqariartuuteqanngilaq suli",
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): "Oqariartuut nutaaq" is newMessage's.
     newMessagesArrived: (n) => (n === 1 ? "Oqariartuut nutaaq 1" : `Oqariartuutit nutaat ${n}`),
-    searchLabel: "Inummik imaluunniit oqaloqatigiinnermik ujarlerit",
-    // Unreviewed Greenlandic (2026-11-27, OSO-1339): "takutikkit" the events switch's.
+    searchLabel: "Oqariartuutini ujarlerit",
+    searchNamesLabel: "Inummik imaluunniit oqaloqatigiinnermik ujarlerit",
+    searchPeople: "Inuit",
+    searchMessages: "Oqariartuutit",
+    searchFurther: "Siusinnerusuni ujarlerit",
+    searchingMessages: "Oqariartuutini ujaasisoqarpoq…",
+    searchFailed: "Oqariartuutini ujaasisoqarsinnaanngilaq",
+    messageHits: (n, more) => (more ? `Oqariartuutit ${n} sinnerlugit` : n === 1 ? "Oqariartuut 1" : `Oqariartuutit ${n}`),
+    messageGone: "Oqariartuut piujunnaarpoq",
     showLabel: "Oqaloqatigiinnerit takutikkit",
     noMatches: "Oqaloqatigiinnernik naapertuuttoqanngilaq",
     noUnread: "Oqariartuutinik atuarneqanngitsunik peqanngilaq",
@@ -273,7 +325,6 @@ export default defineMessages({
     // Not yet translated (OSO-1016 experiment; review: OSO-1031) — English until it is.
     // The name is a link, so its case ending follows it outside the link.
     groupChatFor: (group, name) => <>Eqimattatut oqaloqatigiinneq {group}{klCase(name, "-p", "-ip").slice(name.length)} ilaasortaanut tamanut</>,
-    // Unreviewed Greenlandic (OSO-1031).
     youParticipant: "Illit",
     // Not yet translated (review: OSO-1031) — English until it is.
     andMoreMembers: (n) => `aammalu ${n === 1 ? "ilaasortaq alla" : `ilaasortat ${n} allat`} — tamaasa takukkit`,
@@ -308,7 +359,6 @@ export default defineMessages({
           : "oqariartuummik nassissimavaatit"}
       </>
     ),
-    imageOnly: "📷 Asseq",
     moreWaiting: (n) => (n === 1 ? "+1 oqariartuut utaqqivoq" : `+${n} oqariartuutit utaqqipput`),
     requestNotTold: (firstName) =>
       `Akuerigukku itigartikkukkuluunniit ${firstName} sumik toqqaasimanerit nalunaarfigineqassanngilaq. Itigartikkukku oqaloqatigiinneq peerluinnassaaq.`,
@@ -325,10 +375,25 @@ export default defineMessages({
     notFound: "Oqaloqatigiinneq pinngilaq",
     threadFailed: "Oqaloqatigiinneq aaneqarsinnaanngilaq. Misileeqqigit.",
     loadOlder: "Oqariartuutit pisoqaanerusut aakkit",
+    loadNewer: "Oqariartuutit nutaanerusut aakkit",
 
     replyingTo: (name) => `Akineqartoq: ${name}`,
+    // Unreviewed Greenlandic (OSO-1698).
+    replyingToSelf: "Akineqartoq: illit nammineq",
     cancelReply: "Akissut unitsiguk",
-    quoteGone: "Oqariartuut aaneqarsinnaajunnaarpoq.",
+    // Unreviewed Greenlandic (OSO-1698).
+    quoteGone: "Oqariartuut peerneqarpoq",
+    quoteNoWords: "Kakkiussaq",
+    // Unreviewed Greenlandic (OSO-1698).
+    repliedYouTo: (to) => `${to} akivat`,
+    repliedToYou: (from) => `${klCase(from, "-p", "-ip")} akivaatit`,
+    repliedTo: (from, to) => `${klCase(from, "-p", "-ip")} ${to} akivaa`,
+    repliedYouSelf: "Imminut akivutit",
+    repliedSelf: (from) => `${from} imminut akivoq`,
+    repliedGoneYou: "Oqariartuut akivat",
+    repliedGone: (from) => `${klCase(from, "-p", "-ip")} oqariartuut akivaa`,
+    quoteLabel: (to, text) => `${klCase(to, "-mut", "-imut")} akissut: ${text}`,
+    quoteLabelYou: (text) => `Ilinnut akissut: ${text}`,
 
     composerPlaceholder: "Oqariartuummik allagit",
     composerLabel: "Oqariartuummik allagit",
@@ -338,8 +403,10 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "closeAboutConversation",
-    "conversationCount", "conversationWith", "deletedPerson", "newMessagesArrived", "noUnread",
-    "searchLabel", "showLabel", "yourself",
+    "searchNamesLabel", "newGroupChat", "searchLabel", "messageGone", "messageHits", "loadNewer",
+    "searchPeople", "searchFailed", "searchFurther", "searchingMessages", "searchMessages",
+    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords", "repliedYouTo", "repliedToYou",
+    "repliedTo", "repliedYouSelf", "repliedSelf", "repliedGoneYou", "repliedGone", "quoteLabel",
+    "quoteLabelYou",
   ],
 });

@@ -9,7 +9,11 @@ import { hashToken } from "../../auth/tokens.ts";
 import { expandInviteToken } from "../../modules/auth/tokens.ts";
 import { ANONYMOUS, authRepo, identityVerificationRepo, personalInvitesRepo, usersRepo, withData } from "../../data/index.ts";
 import { activateOrHoldLinkJoins } from "../../modules/verification/held.ts";
-import { completeHeld, type CompletedHeld } from "./verification-completion.ts";
+import {
+  completeHeld,
+  completeHeldConversationJoins,
+  type CompletedHeld,
+} from "./verification-completion.ts";
 import { isHeldBack } from "../../modules/verification/policy.ts";
 import { notifyInviteeJoined } from "../../modules/notifications/producers.ts";
 import { AUTHENTICATED, defineRoute, PUBLIC } from "../../http/define-route.ts";
@@ -510,6 +514,20 @@ export async function registrationRoutes(app: FastifyInstance): Promise<void> {
 
       if (minted.firstActivation) await tellInviterOfActivation(request, minted.user.id);
       await announceAfterSignup(request.log, minted.parentJoins);
+      /**
+       * OSO-1713: an account made through a group conversation's invite link
+       * kept that join from the signup form on. Held back, it waits for the
+       * verification (`completeHeld`); otherwise the proven address was all
+       * that was missing, and it runs now. It never fails the activation,
+       * which has committed: a row left behind is the sweep's.
+       */
+      try {
+        if (!(await request.data((ctx) => isHeldBack(ctx, minted.user.id)))) {
+          await completeHeldConversationJoins(minted.user.id, request.log);
+        }
+      } catch (err) {
+        reportError(err, { requestId: request.id, where: "activation-held-conversation-joins" });
+      }
 
       return ok(session);
     },
@@ -688,9 +706,11 @@ export async function registrationRoutes(app: FastifyInstance): Promise<void> {
         state,
         nonce: derive("nonce"),
         verifier: derive("verifier"),
-        // An app link the app already owns on both platforms (mobile/app.json):
-        // apps without the flow's own handling just show this screen.
-        appSwitch: platform && { platform, resumeUrl: appUrl(MITID_RESUME_PATH) },
+        // iOS only: on Android the resume link brings Theta to the front, and
+        // expo-web-browser then closes the Custom Tab before Idura has sent the
+        // code back (see `appSwitchPlatform`). The resume path is an app link the
+        // app already owns (mobile/app.json); older apps just show that screen.
+        appSwitch: platform === "ios" ? { platform, resumeUrl: appUrl(MITID_RESUME_PATH) } : null,
       });
       return ok({ authorizeUrl, state });
     },

@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { refuseHeldBack } from "./identity-verification.ts";
 import { isUniqueViolation } from "../lib/pg-errors.ts";
+import { forgetSessionsOf } from "../auth/session-cache.ts";
 import {
   emailTokens,
   groupInviteLinkJoins,
@@ -184,6 +185,7 @@ export async function setUserName(
   if (parts.lastName !== undefined) patch.lastName = parts.lastName;
   if (Object.keys(patch).length === 0) return;
   await ctx.tx.update(users).set(patch).where(eq(users.id, userId));
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 /**
@@ -201,6 +203,7 @@ export async function setUserNameIfUnnamed(
     .update(users)
     .set(name)
     .where(and(eq(users.id, userId), isNull(users.firstName), isNull(users.lastName)));
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 /** The UI language (`PATCH /me`); `null` clears the choice. */
@@ -210,6 +213,7 @@ export async function setUserLocale(
   locale: Locale | null,
 ): Promise<void> {
   await ctx.tx.update(users).set({ locale }).where(eq(users.id, userId));
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 /**
@@ -222,6 +226,7 @@ export async function setUserAppearance(
   appearance: { [K in keyof Appearance]?: Appearance[K] | undefined },
 ): Promise<void> {
   await ctx.tx.update(users).set(appearance).where(eq(users.id, userId));
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 /**
@@ -237,6 +242,7 @@ export async function setUserEmail(
 ): Promise<boolean> {
   try {
     await ctx.tx.update(users).set({ email }).where(eq(users.id, userId));
+    forgetSessionsOf(ctx.tx, userId);
     return true;
   } catch (error) {
     if (isUniqueViolation(error, "users_email_key")) return false;
@@ -838,7 +844,7 @@ export interface InviteRow {
 /**
  * IS THERE A PENDING INVITATION FOR THIS ADDRESS IN THIS GROUP? For the
  * duplicate refusal when inviting. Through `app_pending_invite_exists`
- * (drizzle/0175), because a member who may invite reads only the invitations
+ * (drizzle/0177), because a member who may invite reads only the invitations
  * they sent, and the refusal has to know about everybody's.
  */
 export async function pendingInviteExists(
@@ -854,7 +860,7 @@ export async function pendingInviteExists(
 
 /**
  * HOW MANY INVITATIONS HAS THIS PERSON SENT SINCE `since`? For the limit on
- * inviters who are not admins (drizzle/0175): every member of a public group
+ * inviters who are not admins (drizzle/0177): every member of a public group
  * may now send invitation mail, so one account must not send thousands.
  */
 export async function countInvitesSentSince(ctx: DataContext, inviterId: number, since: Date): Promise<number> {
@@ -1482,6 +1488,7 @@ export async function setMitidVerification(
     if (isCprHashConflict(error)) throw new CprAlreadyBoundError();
     throw error;
   }
+  forgetSessionsOf(ctx.tx, userId);
   /**
    * RETURNS THE TIMESTAMP IT WROTE, so `POST /me/identity-verification` can
    * answer with it instead of reading the profile back. The alternative — a
@@ -1523,6 +1530,7 @@ export async function clearMitidVerification(
         sql`(${userProfiles.verifiedAt} IS NOT NULL OR ${userProfiles.mitidCprHash} IS NOT NULL)`,
       ),
     );
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 // /api/v1 — INVITES (spec §2.5)
@@ -2040,7 +2048,7 @@ export async function groupInviteLinkPreviewByTokenHash(
 
 /**
  * The cover behind a live personal invitation, for its page: the open link's
- * `groupInviteLinkPreviewByTokenHash`, through a definer (drizzle/0174) for
+ * `groupInviteLinkPreviewByTokenHash`, through a definer (drizzle/0176) for
  * the same reason — the reader may be signed out, and the group Skjult.
  */
 export async function invitePreviewByTokenHash(

@@ -83,6 +83,13 @@ describe("ConversationRow read state and its ⋯ (OSO-1640)", () => {
     expect(markUnread).toHaveBeenCalled();
   });
 
+  it("tells a screen reader which conversation is open, not only by its fill", () => {
+    const { rerender } = render(<ConversationRow conversation={conversation()} selected />);
+    expect(screen.getByRole("link")).toHaveAttribute("aria-current", "page");
+    rerender(<ConversationRow conversation={conversation()} />);
+    expect(screen.getByRole("link")).not.toHaveAttribute("aria-current");
+  });
+
   it("an attachment-only last message shows its icon and kind, not an empty line (OSO-708)", () => {
     const lastMessage = { excerpt: "", isMine: true, attachmentKind: "video" } as Conversation["lastMessage"];
     render(<ConversationRow conversation={conversation({ lastMessage })} />);
@@ -205,6 +212,17 @@ describe("ConversationRow preview sender (OSO-1059)", () => {
     unmount();
     render(<ConversationRow conversation={conversation({ lastMessage: last({ excerpt: "", actionCode: "user_rejoined" }) })} />);
     expect(screen.getByText("Mette Frederiksen kom tilbage til samtalen")).toBeDefined();
+  });
+
+  // OSO-1713: who came in by the invitation link; a removal has no name on the row and stays generic.
+  it("says who joined through the invitation link, and keeps a removal generic", () => {
+    const { unmount } = render(
+      <ConversationRow conversation={conversation({ isGroup: true, lastMessage: last({ excerpt: "", actionCode: "joined_via_link" }) })} />,
+    );
+    expect(screen.getByText("Mette Frederiksen kom med via invitationslinket")).toBeDefined();
+    unmount();
+    render(<ConversationRow conversation={conversation({ isGroup: true, lastMessage: last({ excerpt: "", actionCode: "participant_removed" }) })} />);
+    expect(screen.getByText("Mette Frederiksen opdaterede samtalen")).toBeDefined();
   });
 
   it("a missed call without the calls experiment is the thread's generic line, not a return", () => {

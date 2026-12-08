@@ -66,9 +66,9 @@ const LIGHT = {
   surface2: "#f9fafb",
   border: "#e5e7eb",
   text: "#111827",
-  subtle: "#4b5563",
-  link: "#6e31ff", // --primary
-  danger: "#b91c1c", // --destructive
+  subtle: "#444c5a",
+  link: "#5d17e0", // --primary
+  danger: "#991b1b", // --destructive
   dangerBg: "#fef2f2", // red-50
 };
 const DARK: typeof LIGHT = {
@@ -77,13 +77,14 @@ const DARK: typeof LIGHT = {
   surface2: "#1f2937",
   border: "#374151",
   text: "#f3f4f6",
-  subtle: "#9ca3af",
-  link: "#a783ff", // --primary
-  danger: "#f87171", // --destructive
+  subtle: "#b4bac5",
+  link: "#b4affe", // --primary
+  danger: "#fca5a5", // --destructive
   dangerBg: "#450a0a", // red-950
 };
 
 const PRIVACY_URL = `${THETA_URL}/privatlivspolitik`;
+const TERMS_URL = `${THETA_URL}/vilkaar-for-brug`;
 /** How long a saved login's filling may pause before it signs in by itself. */
 const FILL_SETTLE_MS = 150;
 /** The least a new password is (the server's rule, said before the first try). */
@@ -578,11 +579,18 @@ export function LoginScreen() {
             disabled={!firstName.trim() || !lastName.trim() || !email.trim() || !newPassword}
           />
           <Text style={[styles.privacyNote, { color: t.text }]}>
-            {tr.privacyNote((text) => (
-              <Text onPress={() => open(PRIVACY_URL)} accessibilityRole="link" style={{ color: t.link }}>
-                {text}
-              </Text>
-            ))}
+            {tr.privacyNote(
+              (text) => (
+                <Text onPress={() => open(PRIVACY_URL)} accessibilityRole="link" style={{ color: t.link }}>
+                  {text}
+                </Text>
+              ),
+              (text) => (
+                <Text onPress={() => open(TERMS_URL)} accessibilityRole="link" style={{ color: t.link }}>
+                  {text}
+                </Text>
+              ),
+            )}
           </Text>
         </View>
       </>
@@ -668,7 +676,7 @@ export function LoginScreen() {
         onBack={back}
         step={card ?? undefined}
         depth={card ? STEP_DEPTH[card] : 0}
-        head={<Image source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Theta" accessibilityRole="image" />}
+        head={<Image accessibilityIgnoresInvertColors source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Theta" accessibilityRole="image" />}
       >
         {content}
       </AuthSheet>
@@ -705,7 +713,7 @@ export function OfflineScreen() {
   const tc = useT(common);
   return (
     <View style={[styles.offline, { backgroundColor: c.page }]}>
-      <Image source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
       <Text style={[styles.title, { color: c.text, marginBottom: 0 }]}>{t.noConnection}</Text>
       <Text style={{ color: c.subtle, textAlign: "center", fontSize: 14 }}>{t.serverUnreachable}</Text>
       <GradientButton label={tc.tryAgain} onPress={retry} style={{ alignSelf: "stretch", marginTop: 20 }} />
@@ -737,7 +745,7 @@ export function LanguageScreen({ other, onChoose }: { other: Locale; onChoose: (
       style={{ backgroundColor: c.page }}
       contentContainerStyle={[styles.languagePage, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
     >
-      <Image source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
       <Text accessibilityRole="header" accessibilityLanguage={other} style={[styles.title, { color: c.text, marginBottom: 8, textAlign: "center" }]}>
         {theirs.languageHeading}
       </Text>

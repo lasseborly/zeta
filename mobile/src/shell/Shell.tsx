@@ -89,7 +89,11 @@ type ShellApi = {
   mitid: ReturnType<typeof useMitidFlow>;
 };
 
-/** Opret gruppe, Opret begivenhed, Ny besked, Nyt invitationslink: nothing on them for an account that cannot write yet. */
+/**
+ * Opret gruppe, Opret begivenhed, Ny besked, and the web's new-invitation-link
+ * page: nothing on them for an account that cannot write yet. Only what goes
+ * through `openPath`; a web page moving on by itself is not stopped here.
+ */
 const WRITES_ONLY = /^\/(grupper\/opret|begivenheder\/opret|beskeder\/ny|inviter\/nyt-link)(\/|\?|$)/;
 
 const ShellContext = createContext<ShellApi | null>(null);
@@ -261,7 +265,7 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
   const openOutside = useCallback((path: string) => (minimiseCall(), noteOutsideOpen(), open(path, undefined, false, true)), [open]);
   // The thread of a call answered outside the app opens UNDER the full-screen call: no minimise.
   const openUnderCall = useCallback((path: string) => open(path, undefined, false), [open]);
-  const mitid = useMitidFlow(me, openWeb);
+  const mitid = useMitidFlow(me, openWeb, openPath);
   // Calls (OSO-1657): the native session copy, the VoIP token, a call CallKit opened.
   useCallsBridge({ me, openPath: openUnderCall });
   const startMitid = mitid.start;

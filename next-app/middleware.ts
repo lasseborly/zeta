@@ -19,6 +19,8 @@ const PUBLIC_PATHS = [
   "/begivenheder",
   /** Read before signing up, so it cannot sit behind a login (OSO-698). */
   "/privatlivspolitik",
+  /** The terms of use: read before signing up, as the privacy policy. */
+  "/vilkaar-for-brug",
   /** How to use Theta with a screen reader, and how to report what fails: read before signing up too (OSO-1339). */
   "/tilgaengelighed",
   /** Linked from Google Play's child safety form, which requires it public (OSO-891). */
@@ -45,6 +47,8 @@ const PUBLIC_PATHS = [
   "/invitationer/link",
   /** A member's personal link onto Theta (OSO-454): the same audience, the same reason. */
   "/invitationer/personlig",
+  /** A group conversation's invitation link (OSO-1713): sent to friends who are not on Theta yet. */
+  "/invitationer/samtale",
   /** A Messenger name's claim link (OSO-1021): sent to people who are not on Theta yet. */
   "/invitationer/messenger",
   /**

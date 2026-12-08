@@ -26,6 +26,14 @@ export default defineMessages({
     onlyGroupsNamed: "Kun samtaler med flere deltagere kan få et navn",
     groupChatCannotBeLeft: "Gruppechatten følger medlemskabet. Du kan slå lyden fra i stedet.",
     selfCannotBeLeft: "Dine noter til dig selv kan ikke forlades.",
+    /** OSO-1713: the invite link and "Fjern fra samtalen". */
+    inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",
+    inviteLinkNotAllowed: "Du kan ikke lave et invitationslink til denne samtale",
+    cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
+    cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
+    unnamedGroupConversation: "en gruppesamtale",
+    silentGroupNeedsMessage: (names: string) =>
+      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
     reportNoTarget: "Vælg hvem du vil anmelde",
     reportSelf: "Du kan ikke anmelde dig selv",
     reportDuplicate: "Du har allerede anmeldt denne person i denne samtale",
@@ -35,6 +43,8 @@ export default defineMessages({
     reportIllegalOtherNeedsText: "Skriv kort, hvad der er ulovligt, når du vælger Andet ulovligt",
     reportNoEvidence: "Du kan kun anmelde nogen, der har skrevet i samtalen",
     oneCursor: "Brug kun én af ?cursor=, ?before= eller ?after=.",
+    /** OSO-815: the message search needs two characters. */
+    searchTooShort: "Skriv mindst to tegn for at søge.",
     attachmentNotHere:
       "Filen findes ikke, tilhører en anden bruger eller blev uploadet et andet sted.",
     noBody: "Skriv en besked",
@@ -77,6 +87,13 @@ export default defineMessages({
     onlyGroupsNamed: "Only conversations with several participants can have a name",
     groupChatCannotBeLeft: "The group chat follows membership. You can mute it instead.",
     selfCannotBeLeft: "Your notes to yourself can't be left.",
+    inviteLinkOnlyGroups: "Only group conversations can have an invite link",
+    inviteLinkNotAllowed: "You can't make an invite link for this conversation",
+    cannotRemoveHere: "You can't remove participants from this conversation",
+    cannotRemoveSelf: "You can't remove yourself. Leave the conversation instead.",
+    unnamedGroupConversation: "a group conversation",
+    silentGroupNeedsMessage: (names) =>
+      `You haven't messaged with ${names} before. Write a first message to start the conversation.`,
     reportNoTarget: "Choose who you want to report",
     reportSelf: "You can't report yourself",
     reportDuplicate: "You've already reported this person in this conversation",
@@ -86,6 +103,7 @@ export default defineMessages({
     reportIllegalOtherNeedsText: "Say briefly what is illegal when you choose Other illegal content",
     reportNoEvidence: "You can only report someone who has written in the conversation",
     oneCursor: "Use only one of ?cursor=, ?before= or ?after=.",
+    searchTooShort: "Type at least two characters to search.",
     attachmentNotHere:
       "The file doesn't exist, belongs to another user or was uploaded somewhere else.",
     noBody: "Write a message",
@@ -112,35 +130,39 @@ export default defineMessages({
   },
   kl: {
     noSharedGroup: "Eqimattami peqatigisatit kisiissa avitseqatigisinnaavatit.",
-    // Unreviewed Greenlandic (OSO-1341).
-    recipientSharedGroupsOnly: "Inuk una eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarpoq.",
-    // Unreviewed Greenlandic (OSO-1576).
+    recipientSharedGroupsOnly: "Uuma eqimattani ataatsimoorfiusuni oqariartuutit taamaallaat pissarsiarisinnaavai",
     recipientsSharedGroupsOnly: (names) =>
-      `${join(names, "aamma")} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarput.`,
-    // Unreviewed Greenlandic (OSO-1576).
+      `${klCase(join(names, "aamma"), "-mi", "-imi")} taamaallaat oqariartuutit eqimattani ataatsimoorfiusuneersut tiguneqarsinnaapput`,
     noSharedGroupWith: (names) =>
-      `${join(names, "aamma")} eqimattami peqatigigukkit kisimi allaffigisinnaavatit.`,
+      `${join(names, "aamma")} allaffigisinnaavat eqimattami peqatigiikkussi.`,
     tooManyParticipants: (max) => `Oqaloqatigiinnermi peqataasut ${max}-t sinnersinnaanngilaat`,
     noRecipient: "Tigusisussamik ikinnerpaamik ataatsimik toqqaagit.",
-    // Unreviewed Greenlandic (OSO-1047).
     noPostParticipants: "Allagarsiussami peqataasunik allanik allaffigisinnaasaqanngilatit",
     // English until translated: no guessed Greenlandic (OSO-1630).
     acceptBeforeAdding: "Peqataasunik ilanngussitinnak oqaloqatigiinneq akueriuk",
     onlyGroupsNamed: "Oqaloqatigiinnerit arlalinnit peqataaffigineqartut kisimik atserneqarsinnaapput",
     // Not yet reviewed in Greenlandic (OSO-1016 experiment; review: OSO-1031) — Danish until it is.
     groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
-    // Unreviewed Greenlandic (2026-10-21).
-    selfCannotBeLeft: "Imminut allagatit qimanneqarsinnaanngillat.",
+    selfCannotBeLeft: "Allattukkatit qimanneqarsinnaanngillat.",
+    // Unreviewed Greenlandic drafts (OSO-1713, round 4): klPending, so readers get the Danish.
+    inviteLinkOnlyGroups: "Eqimattami oqaloqatigiinnerit kisimik qaaqqusissummut linkeqarsinnaapput",
+    inviteLinkNotAllowed: "Oqaloqatigiinnermut uunga qaaqqusissummut linkimik pilersitsisinnaanngilatit",
+    cannotRemoveHere: "Oqaloqatigiinnermi uani peqataasut peersinnaanngilatit",
+    cannotRemoveSelf: "Imminut peersinnaanngilatit. Taarsiullugu oqaloqatigiinneq qimaguk.",
+    unnamedGroupConversation: "eqimattami oqaloqatigiinneq",
+    silentGroupNeedsMessage: (names) =>
+      `${names} siornatigut allaffigisimanngilatit. Oqaloqatigiinneq aallartinniarlugu oqariartuummik siullermik allagit.`,
     reportNoTarget: "Sorleq nalunaarutiginiarnerlugu toqqaruk",
     reportSelf: "Imminut nalunaarutigisinnaanngilatit",
     reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",
     reportUnsharedGroup: "Inuk taanna eqimattami peqatiginngilat.",
-    reportChooseGroup: "Eqimattat ataatsimoorfigisasi ilaat toqqaruk.",
+    reportChooseGroup: "Eqimattani ataatsimoorfigisassi arlaat toqqaruk",
     // English until translated: no guessed Greenlandic.
     reportIllegalNoGroup: "Inatsisinut unioqqutitsinermik nalunaarutiginninneq Theta-mut ingerlavoq, eqimattamuunngitsoq",
     reportIllegalOtherNeedsText: "Inatsisinut unioqqutitsineq alla toqqarukku, suna inatsisinut unioqqutitsinersoq naatsumik allaguk",
     reportNoEvidence: "Oqaloqatigiinnermi allannikkut taamaallaat nalunaarutigisinnaavatit",
     oneCursor: "?cursor=, ?before= imaluunniit ?after= ataaseq kisiat atoruk.",
+    searchTooShort: "Ujaasinissamut naqinnerit minnerpaamik marluk allakkit.",
     attachmentNotHere:
       "Fili nassaassaanngilaq, atuisup allap pigaa imaluunniit allap uploadigaraa.",
     noBody: "Oqariartuummik allagit",
@@ -170,10 +192,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "acceptBeforeAdding", "cannotMarkUnread", "eventCardFallback", "lastEvent", "lastPost",
-    "lastPostBy", "lastPostSharedBy", "mutedUntilOutOfRange", "noSharedGroupWith",
-    "postCardFallback", "postCardPushOnlyGroupChat", "postCardSharedFallback",
-    "recipientSharedGroupsOnly", "recipientsSharedGroupsOnly", "reportChooseGroup",
-    "reportIllegalNoGroup", "reportIllegalOtherNeedsText", "selfCannotBeLeft",
+    "searchTooShort", "cannotRemoveHere", "cannotRemoveSelf", "inviteLinkNotAllowed",
+    "inviteLinkOnlyGroups", "silentGroupNeedsMessage", "unnamedGroupConversation",
   ],
 });

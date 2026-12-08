@@ -16,6 +16,7 @@ import { useLogout } from "@/lib/hooks/useLogout";
 import { Button } from "@/components/ui/Button";
 import { useTitle } from "@/lib/hooks/useTitle";
 import { SignupPrivacyNote } from "@/components/SignupPrivacyNote";
+import { useSignupDraft } from "@/lib/hooks/useSignupDraft";
 import { MitidButton } from "@/components/MitidButton";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
@@ -65,13 +66,15 @@ function SignupForm() {
    * the account exists — kept until verified, like any join (OSO-1577).
    */
   const linkToken = inviteToken ? null : searchParams.get("link");
+  /** The same from a group conversation's link (OSO-1713): the chat joined once the account exists. */
+  const chatToken = inviteToken || linkToken ? null : searchParams.get("samtale");
   /**
    * A FRIEND'S PERSONAL LINK'S "OPRET KONTO" (2026-12-04): the ordinary open
    * sign-up, with the link sent along with the code so that the new account
    * records who invited it, and they are told. Back to the link afterwards,
    * where the groups it recommends are.
    */
-  const personalToken = inviteToken || linkToken ? null : searchParams.get("personlig");
+  const personalToken = inviteToken || linkToken || chatToken ? null : searchParams.get("personlig");
   const personalPage = personalToken ? `/invitationer/personlig/${encodeURIComponent(personalToken)}` : null;
   // Back to the invitation the sign-up came from, or to the login.
   const back = {
@@ -79,7 +82,9 @@ function SignupForm() {
       ? `/invitationer/${encodeURIComponent(inviteToken)}`
       : linkToken
         ? `/invitationer/link/${encodeURIComponent(linkToken)}`
-        : (personalPage ?? "/login"),
+        : chatToken
+          ? `/invitationer/samtale/${encodeURIComponent(chatToken)}`
+          : (personalPage ?? "/login"),
     onClick: stepBack,
   };
   // OSO-1504: a browser can still be signed in as somebody else (the launch
@@ -94,9 +99,11 @@ function SignupForm() {
   const logOut = useLogout(null);
 
   // Two halves, stored as such (OSO-430) — no client ever splits a name again.
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  // Kept while they read the terms or the policy, which open in this tab (OSO-1923).
+  const draft = useSignupDraft();
+  const { value: firstName, setValue: setFirstName } = draft.firstName;
+  const { value: lastName, setValue: setLastName } = draft.lastName;
+  const { value: email, setValue: setEmail } = draft.email;
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   /** The field the server's refusal is about ("email" when the address is taken): the error goes under it. */
@@ -215,10 +222,16 @@ function SignupForm() {
     setLoading(true);
     try {
       const me = await redeemSignupCode(email, code, requestKey, personalToken ?? undefined);
+      // The account is made: what was typed is not kept for the next person in this tab.
+      draft.forget();
       // To the feed, where a new account's welcome posts stand (`WelcomePosts`),
       // an invitation's groups and all, as the app does — or, from an open
       // link, into its group (or back to the link, which says the join is kept).
-      const next = linkToken ? await joinThroughLink(linkToken) : (personalPage ?? "/feed");
+      const next = linkToken
+        ? await joinThroughLink(linkToken)
+        : chatToken
+          ? await joinThroughChatLink(chatToken)
+          : (personalPage ?? "/feed");
       // The account's language before `GET /me` hears it, as the login does (OSO-1166).
       if (adopt(me.locale)) {
         window.location.replace(next);
@@ -280,6 +293,7 @@ function SignupForm() {
         ...(inviteToken ? { inviteToken } : {}),
       });
 
+      draft.forget();
       if (registration.requiresActivation) {
         setSuccess(true);
         return;
@@ -310,10 +324,17 @@ function SignupForm() {
     }
   }
 
+  /**
+   * EACH STEP ITS OWN `key` (THETA-APP-3J, 2026-12-08). Google Translate takes
+   * a page's text nodes out and puts `<font>` in their place; React, changing
+   * one step's card into the next, then removed a text node no longer there and
+   * the page fell over at "Fortsæt" ("Noget gik galt"). With a key the old card
+   * goes as one element and the next is drawn new.
+   */
   // Open sign-up's code step: "Tjek din mail", as the login's.
   if (!inviteToken && codeStep) {
     return (
-      <AuthCard back={{ onClick: () => window.history.back() }}>
+      <AuthCard key="code" back={{ onClick: () => window.history.back() }}>
         <h1 className={AUTH_HEADING}>{t.checkEmail}</h1>
         <p className={AUTH_INTRO}>
           {t.signupCodeSent(<strong className="font-bold [overflow-wrap:anywhere]">{email.trim()}</strong>)}
@@ -349,7 +370,7 @@ function SignupForm() {
 
   if (inviteLoading) {
     return (
-      <AuthCard back={back} title={t.signUpTitle}>
+      <AuthCard key="loading" back={back} title={t.signUpTitle}>
         <p role="status" className={AUTH_INTRO}>{t.validatingInvite}</p>
       </AuthCard>
     );
@@ -357,7 +378,7 @@ function SignupForm() {
 
   if (inviteInvalid) {
     return (
-      <AuthCard back={back}>
+      <AuthCard key="invalid" back={back}>
             <h1 className={AUTH_HEADING}>
               {t.invalidInviteHeading}
             </h1>
@@ -376,7 +397,7 @@ function SignupForm() {
   if (me && invitedEmail && !success && !loading) {
     const own = me.email.trim().toLowerCase() === invitedEmail.trim().toLowerCase();
     return (
-      <AuthCard back={back}>
+      <AuthCard key="signedIn" back={back}>
         <h1 className={AUTH_HEADING}>
           {own ? t.ownInviteHeading : t.signedInAsOtherHeading}
         </h1>
@@ -405,7 +426,7 @@ function SignupForm() {
 
   if (success) {
     return (
-      <AuthCard back={back}>
+      <AuthCard key="sent" back={back}>
             <h1 className={AUTH_HEADING}>
               {t.checkEmail}
             </h1>
@@ -437,7 +458,7 @@ function SignupForm() {
   }
 
   return (
-    <AuthCard back={back}>
+    <AuthCard key="form" back={back}>
           <h1 className={AUTH_HEADING}>
             {t.createAccount}
           </h1>
@@ -566,5 +587,21 @@ async function joinThroughLink(token: string): Promise<string> {
     return `/grupper/${result.group.slug}`;
   } catch {
     return back;
+  }
+}
+
+/**
+ * The same for a group conversation's link (OSO-1713): into the chat, or back
+ * to the link's page, which says a seat is kept until verified, that the chat
+ * is full, or that the link is dead. Never throws.
+ */
+async function joinThroughChatLink(token: string): Promise<string> {
+  try {
+    const { conversationId } = dataOf<{ conversationId: number }>(
+      await thetaApi.http.POST("/conversation-invite-links/token/{token}/join", { params: { path: { token } } }),
+    );
+    return `/beskeder/${conversationId}`;
+  } catch {
+    return `/invitationer/samtale/${encodeURIComponent(token)}`;
   }
 }

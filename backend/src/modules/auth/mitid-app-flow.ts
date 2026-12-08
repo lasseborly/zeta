@@ -1,4 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
+import { appPlatform, type AppPlatform } from "../../http/app-platform.ts";
 
 /**
  * MITID FOR THE APP — OSO-846
@@ -80,8 +81,16 @@ export function deriveAppSecret(
  * The platform comes from the app's own User-Agent (`Theta-app/1.0.9 (ios
  * 18.1)`, mobile/src/auth/http.ts), so installed apps get it without a new
  * build. Anything else — a browser, an unknown client — gets no app switch.
+ *
+ * ANDROID GETS NO APP SWITCH (the route asks for it on iOS only). There the
+ * resume link opens Theta itself, and expo-web-browser's Android auth session
+ * reads "the app is active again" as the end of the session and closes the
+ * Custom Tab, which still had to go on to /verificer with the code. Every
+ * Android attempt then ended with nothing (2026-11-25 to 2026-12-06). Without
+ * it the MitID app just closes after approval, Android goes back to the
+ * Custom Tab, and the session finishes there.
  */
-export type AppSwitchPlatform = "ios" | "android";
+export type AppSwitchPlatform = AppPlatform;
 
 /**
  * Where MitID reopens the app. Kept in step with mobile/src/shell/routes.ts
@@ -90,8 +99,7 @@ export type AppSwitchPlatform = "ios" | "android";
 export const MITID_RESUME_PATH = "/indstillinger/verificering";
 
 export function appSwitchPlatform(userAgent: string | undefined): AppSwitchPlatform | null {
-  const m = /^Theta-app\/\S+ \((ios|android)\b/i.exec(userAgent ?? "");
-  return m ? (m[1]!.toLowerCase() as AppSwitchPlatform) : null;
+  return appPlatform(userAgent);
 }
 
 export function appAuthorizeUrl(opts: {

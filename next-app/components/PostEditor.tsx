@@ -9,6 +9,7 @@ import { Dialog, DialogHeader, DialogTitle } from "./ui/Dialog";
 import { updatePost } from "@/lib/api/posts";
 import { showNotice } from "@/lib/notice";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import type { Attachment } from "@theta/api-client";
 import { useT } from "@/lib/i18n/client";
@@ -64,7 +65,7 @@ export function PostEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const mentionRef = useRef<RichTextInputHandle>(null);
-  const files = useAttachments({ type: "group", id: groupId }, initialAttachments);
+  const files = useAttachments(useContentUploadScope(groupId), initialAttachments);
 
   useBodyScrollLock(!page);
 
@@ -208,7 +209,7 @@ export function PostEditor({
         <button
           onClick={handleSave}
           disabled={!canSave}
-          className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-violet-600 text-white hover:bg-violet-700 disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? t.savingDots : files.isUploading ? t.uploadingDots : tc.save}
         </button>

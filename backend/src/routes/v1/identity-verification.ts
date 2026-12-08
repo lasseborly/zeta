@@ -15,7 +15,7 @@ import { emailsEnabled } from "../../modules/mail/index.ts";
 import { groupSummary } from "../../modules/groups/serialize.ts";
 import { enqueue, QUEUES } from "../../modules/notifications/queue.ts";
 import { displayName } from "../../modules/users/display-name.ts";
-import { notifyThetaVerified, notifyVerificationRequested } from "../../modules/verification/alert.ts";
+import { notifyThetaVerified } from "../../modules/verification/alert.ts";
 import { verificationPolicy } from "../../modules/verification/policy.ts";
 import {
   AdminUserVerificationSchema,
@@ -37,8 +37,8 @@ import { completeHeld } from "./verification-completion.ts";
  *
  * THE FALLBACK FOR PEOPLE WITHOUT MITID is a video meeting with us. The person
  * asks here (`POST /me/verification-request`: a reason, and their consent to
- * the CPR handling), the operator is mailed and arranges a time, and in the
- * meeting the person holds a photo ID carrying the CPR number up to the
+ * the CPR handling), the operator is told in the weekday morning mail and
+ * arranges a time, and in the meeting the person holds a photo ID carrying the CPR number up to the
  * camera. The admin then types the number into `PUT /admin/users/{id}/
  * theta-verification`, which stores an HMAC of it and nothing else. The same
  * route, with a note and no number, verifies an account that has no CPR: a
@@ -144,18 +144,21 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
       "`theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), " +
       "their open request for the meeting, and what is kept until they are " +
       "verified: the joins (`heldJoins`, a Skjult group they hold a link to " +
-      "included) and the launch page's groups (`heldGroupCreations`).",
+      "included), the launch page's groups (`heldGroupCreations`) and the " +
+      "group conversations whose invite link they followed " +
+      "(`heldConversationJoins`, OSO-1713).",
     response: { data: MyIdentityVerificationSchema },
     handler: async (request) => {
       const viewer = request.requireUser();
       const result = await request.data(async (ctx) => {
-        const [method, mitIdVerifiedAt, grant, open, joins, creations] = await Promise.all([
+        const [method, mitIdVerifiedAt, grant, open, joins, creations, conversationJoins] = await Promise.all([
           identityVerificationRepo.methodOf(ctx, viewer.id),
           identityVerificationRepo.mitIdVerifiedAt(ctx, viewer.id),
           identityVerificationRepo.findLiveGrant(ctx, viewer.id),
           identityVerificationRepo.findOpenRequest(ctx, viewer.id),
           identityVerificationRepo.listOwnHeldJoins(ctx),
           identityVerificationRepo.listHeldGroupCreations(ctx, viewer.id),
+          identityVerificationRepo.listOwnHeldConversationJoins(ctx),
         ]);
         return {
           isVerified: method !== null,
@@ -169,6 +172,10 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
             createdAt: h.createdAt.toISOString(),
           })),
           heldGroupCreations: creations.map((c) => ({ id: c.id, groupName: c.groupName })),
+          heldConversationJoins: conversationJoins.map((h) => ({
+            conversation: { id: h.conversationId, name: h.name },
+            createdAt: h.createdAt.toISOString(),
+          })),
         };
       });
       return ok(result);
@@ -186,7 +193,7 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
       "OSO-1577: for somebody without MitID. `reason` says why; `consent` " +
       "must be `true` (Theta sees the CPR number in the meeting and stores " +
       "only a one-way code of it) and its time is recorded. The operator is " +
-      "mailed and arranges the meeting by e-mail. One open request per " +
+      "told in the weekday morning mail and arranges the meeting by e-mail. One open request per " +
       "account: a second is `409 conflict`, as is asking when already verified.",
     schema: { body: CreateVerificationRequestBodySchema },
     response: { data: VerificationRequestSchema },
@@ -215,11 +222,7 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
         if (!row) throw new Problem("conflict", { message: t(authMessages).verificationRequestOpen });
         return row;
       });
-      // After the commit, and never the reason the request fails.
-      await notifyVerificationRequested(
-        { requesterName: displayName(viewer), requesterEmail: viewer.email, reason: created.reason },
-        request.log,
-      );
+      // The operator hears in the weekday morning mail (`notifications/operator-digest.ts`).
       return ok(wireRequest(created));
     },
   });

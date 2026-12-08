@@ -318,7 +318,8 @@ export function useRegisterViaInviteLink(token: string) {
           params: { path: { token } },
           body,
         })
-        .then(() => null),
+        // Unwrapped, so a refusal (a dead link, a rate limit) throws: the raw client only hands back `{error}`.
+        .then(dataOf<null>),
   });
 }
 
@@ -341,8 +342,8 @@ export function usePublicPersonalInviteLink(token: string | null) {
 }
 
 /* ---------------------------------------------------------------------------
- * MY OWN INVITATION LINKS — "Inviter en ven" (OSO-975 in the app, OSO-1015
- * on the web). Live links only, newest first, and no URL in them (A9):
+ * MY OWN INVITATION LINKS — "Inviter en ven" (OSO-1015; the web's alone
+ * since 2026-12-08). Live links only, newest first, and no URL in them (A9):
  * `useMyInviteLinkUrl` mints one when it is asked for.
  * ------------------------------------------------------------------------- */
 

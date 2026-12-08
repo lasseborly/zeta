@@ -14,6 +14,7 @@ import { THETA_URL } from "../config";
 import { useApi } from "../dm/hooks";
 import { Sheet } from "../ui/Sheet";
 import { useTheme, type Theme } from "../ui/theme";
+import { CoverButton } from "../ui/CoverButton";
 import { Feather, Ionicons, SearchIcon, ShareIcon } from "../ui/icons";
 import { SYSTEM_SAYS_COPIED, useToast } from "../ui/Toast";
 import type { Group } from "../post/types";
@@ -23,6 +24,7 @@ import { GroupCoverFallback } from "../groups/GroupTile";
 import { Chip } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
 import { CoverBack } from "../ui/HeaderBack";
+import { KeepColours } from "../ui/KeepColours";
 import { SheetRow, SheetRows, SheetTitle } from "../ui/SheetRow";
 import { DISPLAY, Text } from "../ui/Text";
 import { useLook } from "../settings/appearance";
@@ -300,7 +302,7 @@ export function GroupHeader({
                 </View>
   );
 
-  // The group's own chat (OSO-1016) is a tab after Opslag (GroupScreen); the
+  // The group's own chat (OSO-1016) is the last tab (GroupScreen); the
   // header has no message button.
   // OSO-1573: whoever may change the cover (an admin: the PATCH is theirs,
   // as Gruppeindstillinger's "Skift cover") taps the picture itself.
@@ -323,7 +325,8 @@ export function GroupHeader({
   return (
     <View>
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
-        <View>
+        {/* The cover, the ‹ and "Skift cover" on it keep their colours together under Smart Invert. */}
+        <KeepColours style={null}>
           {/* The way back: the page has no top bar (OSO-1552). First, so a
               screen reader reaches it before the cover's own button. */}
           {back && <CoverBack />}
@@ -338,15 +341,12 @@ export function GroupHeader({
             >
               {picture}
               {/* "Skift cover" in the corner names the button, as on the web and the event page. */}
-              <View style={styles.coverPill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                {coverChange.preview ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
-                <Text style={{ color: "#fff", fontSize: 13, fontWeight: "500" }}>{tcv.changeCover}</Text>
-              </View>
+              <CoverButton label={tcv.changeCover} busy={!!coverChange.preview} />
             </Pressable>
           ) : (
             picture
           )}
-        </View>
+        </KeepColours>
         {group.can.administer && coverChange.modal}
         <View style={styles.body}>
           {/* The way into the admin pages, which open on their overview: the
@@ -434,7 +434,7 @@ export function GroupHeader({
           {isMember && canInvite && (
             <View style={[styles.iconRow, { marginTop: 12 }]}>
               <View style={{ flex: 1 }}>
-                <HeaderButton t={t} primary icon="add" label={tw.inviteButton} onPress={() => setInviting(true)} />
+                <HeaderButton t={t} primary slim icon="add" label={tw.inviteButton} onPress={() => setInviting(true)} />
               </View>
               {memberButtons}
             </View>
@@ -573,6 +573,7 @@ function HeaderButton({
   badge = 0,
   a11yLabel,
   a11yHint,
+  slim,
 }: {
   t: Theme;
   /** Absent for an icon-only button, which then needs `a11yLabel`. */
@@ -588,12 +589,15 @@ function HeaderButton({
   badge?: number;
   a11yLabel?: string;
   a11yHint?: string;
+  /** As tall as the icon buttons on its row (ui/IconButton, 36), its reach still 44. */
+  slim?: boolean;
 }) {
   const tm = useT(m);
-  const bg = primary ? t.primary : muted ? t.primaryMuted : warn ? t.warnBg : t.surface;
-  const fg = primary ? t.primaryText : muted ? t.primary : warn ? t.warn : t.text;
+  // A primary button (Bliv medlem …) is the filled button's pair, as ui/Button's primary.
+  const bg = primary ? t.primarySolid : muted ? t.primaryMuted : warn ? t.warnBg : t.surface;
+  const fg = primary ? t.onPrimarySolid : muted ? t.primary : warn ? t.warn : t.text;
   // The count in the brand's colour, never red (red says urgent); swapped on a filled button so it still shows.
-  const [badgeFill, badgeInk] = primary ? [t.primaryText, t.primary] : [t.primary, t.primaryText];
+  const [badgeFill, badgeInk] = primary ? [t.onPrimarySolid, t.primarySolid] : [t.primary, t.primaryText];
   return (
     <Pressable
       onPress={onPress}
@@ -602,7 +606,8 @@ function HeaderButton({
       accessibilityLabel={a11yLabel ?? (chevron && label ? tm.moreChoices(label) : label)}
       accessibilityHint={a11yHint}
       accessibilityState={{ busy: !!busy, disabled: !!disabled }}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}
+      hitSlop={slim ? { top: 4, bottom: 4 } : undefined}
+      style={({ pressed }) => [styles.button, slim && styles.slim, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}
     >
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon && <Ionicons name={icon} size={17} color={fg} />}
       {label ? (
@@ -626,7 +631,6 @@ const styles = StyleSheet.create({
   // The web's cropper ratio (lib/coverAspect): 3:1.
   cover: { width: "100%", aspectRatio: 3 },
   coverPressed: { opacity: 0.85 },
-  coverPill: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)" },
   // Its room left of the chevron: the path gives way, the words around it do not.
   parentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, marginTop: 2 },
   parentText: { fontSize: 14, fontWeight: "400", flexShrink: 0 },
@@ -645,6 +649,7 @@ const styles = StyleSheet.create({
   faceSlot: { width: 32, height: 32, borderRadius: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10 },
+  slim: { minHeight: 36, borderRadius: 8 },
   badge: { minWidth: 20, minHeight: 20, borderRadius: 999, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 12, fontWeight: "600" },
 });

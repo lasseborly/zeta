@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MY_GROUPS_KEY } from "@/lib/hooks/myGroupsKey";
 import { ThetaError, type Group } from "@theta/api-client";
@@ -29,8 +29,8 @@ vi.mock("@/lib/hooks/useGroups", async (orig) => ({
   useCreateGroup: () => ({ mutateAsync: createGroup, isPending: false, isError: false }),
 }));
 vi.mock("@/lib/hooks/useUserSearch", () => ({
-  useUserSearch: (term: string, groupId: number | undefined) => {
-    searchedIn(groupId);
+  useUserSearch: (term: string, groupId: number | undefined, _engaged: boolean, eventId?: number | null) => {
+    searchedIn(groupId, eventId ?? null);
     return term ? [{ id: 7, name: "Bo Bendtsen", avatar: { small: "", medium: "", large: "" } }, person(2, "Ada")] : [];
   },
 }));
@@ -132,11 +132,28 @@ describe("Arrangør", () => {
   // OSO-1488: Afsender and Arrangør are one field.
   it("picks the group the event belongs to from the reader's groups", () => {
     const onGroupChange = vi.fn();
-    render(field({ onGroupChange }));
+    render(field({ onGroupChange, editEvent: base }));
     const select = screen.getByLabelText("Arrangør *") as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["Vælg en gruppe", "Haven", "Køkkenet"]);
     fireEvent.change(select, { target: { value: "21" } });
     expect(onGroupChange).toHaveBeenCalledWith(21);
+  });
+
+  // OSO-1714: a new event's is searched for; a pick takes the chosen one's place, ✕ empties it.
+  it("searches a new event's among the reader's groups", () => {
+    const onGroupChange = vi.fn();
+    const onClear = vi.fn();
+    render(field({ onGroupChange, onClear }));
+    const search = screen.getByRole("combobox", { name: "Arrangør *" });
+    fireEvent.focus(search);
+    // Haven is chosen already: only Køkkenet is offered.
+    const offered = within(screen.getByRole("listbox", { name: "Forslag" })).getAllByRole("option");
+    expect(offered.map((o) => o.textContent)).toEqual([expect.stringContaining("Køkkenet")]);
+    fireEvent.click(offered[0]!);
+    expect(onGroupChange).toHaveBeenCalledWith(21);
+
+    fireEvent.click(screen.getByRole("button", { name: "Fjern Haven" }));
+    expect(onClear).toHaveBeenCalled();
   });
 
   it("offers Vises som the group or Mig to an admin of it", () => {
@@ -238,12 +255,24 @@ describe("Arrangør: Ny gruppe", () => {
   // Not an option in the select: arrowing through a select picks as it goes.
   it("offers Ny gruppe as a button under the select, not in it", () => {
     const onGroupChange = vi.fn();
-    setup({ onGroupChange });
+    setup({ onGroupChange, editEvent: base });
     const select = screen.getByLabelText("Arrangør *") as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["Vælg en gruppe", "Haven"]);
     fireEvent.click(screen.getByRole("button", { name: "+ Ny gruppe" }));
     expect(screen.getByRole("dialog", { name: "Ny gruppe" })).toBeDefined();
     expect(onGroupChange).not.toHaveBeenCalled();
+  });
+
+  it("on a new event, chooses the group it made in the search's chip", async () => {
+    const onGroupChange = vi.fn();
+    const { rerender } = setup({ onGroupChange }, [haven, made]);
+    expect(screen.getByRole("combobox", { name: "Arrangør *" })).toBeDefined();
+    create("Kooperativisme");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    rerender({ onGroupChange, myGroups: [haven, made] });
+    expect(onGroupChange).toHaveBeenCalledWith(40);
+    rerender({ onGroupChange, myGroups: [haven, made], groupId: 40 as never });
+    expect(within(screen.getByRole("combobox", { name: "Arrangør *" }).parentElement!).getByText("Kooperativisme")).toBeDefined();
   });
 
   it("chooses the group it made once the list has it, through that render's handler", async () => {
@@ -319,9 +348,30 @@ describe("Redaktører", () => {
     } as unknown as ThetaEvent;
     render(<EventEditorsField event={event} myGroups={[group(20, "Haven", "admin")]} />);
     expect((screen.getByLabelText("Søg blandt medlemmer af") as HTMLSelectElement).value).toBe("20");
-    expect(searchedIn).toHaveBeenLastCalledWith(20);
+    expect(searchedIn).toHaveBeenLastCalledWith(20, null);
     fireEvent.change(screen.getByLabelText("Søg blandt medlemmer af"), { target: { value: "30" } });
-    expect(searchedIn).toHaveBeenLastCalledWith(30);
+    expect(searchedIn).toHaveBeenLastCalledWith(30, null);
+  });
+
+  // OSO-1643: an event with no group has no members, only the people coming.
+  it("finds a co-organizer of an event with no group among who is coming, and says why another was refused", () => {
+    const event = { ...base, groups: [], discussionGroupId: null, groupless: true } as unknown as ThetaEvent;
+    editorState = {
+      isError: true,
+      error: new ThetaError({
+        code: "validationFailed",
+        message: "x",
+        status: 422,
+        fields: [{ path: "userId", code: "validationFailed", message: "En medarrangør skal have svaret, at de deltager eller er interesserede." }],
+      }),
+    };
+    render(<EventEditorsField event={event} myGroups={[]} />);
+    expect(screen.queryByLabelText("Find et medlem")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Find en deltager"), { target: { value: "bo" } });
+    expect(searchedIn).toHaveBeenLastCalledWith(undefined, 8);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "En medarrangør skal have svaret, at de deltager eller er interesserede.",
+    );
   });
 
   // L2: the server's reason, where it gave one.
