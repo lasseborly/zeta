@@ -1,12 +1,37 @@
 /**
  * expo prebuild regenerates android/ from its templates, dropping the
- * signing-config patch in app/build.gradle (it is not expressible through
- * app.json). This re-applies it after every prebuild — run manually after
- * `npx expo prebuild`, and from the release workflow before Gradle.
+ * signing-config patch in app/build.gradle and resetting gradle.properties
+ * (neither is expressible through app.json). This re-applies them after
+ * every prebuild — run manually after `npx expo prebuild`, and from the
+ * release workflow before Gradle.
  *
- * Idempotent: skips if the patch is already in place.
+ * gradle.properties gets: a 4 GB Gradle heap (Kotlin+Compose on 2 GB thrashes
+ * GC on CI) and arm64-v8a-only ABIs (the sideload APK targets arm64 phones;
+ * four full ABI sets quadruple the native build for nothing).
+ *
+ * Idempotent: skips parts already in place.
  */
 const fs = require("fs");
+
+// --- gradle.properties: heap + ABIs ---
+const gp = "android/gradle.properties";
+let g = fs.readFileSync(gp, "utf8");
+const heapOld = "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m";
+const heapNew = "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m";
+const abiOld = "reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64";
+const abiNew = "reactNativeArchitectures=arm64-v8a";
+let gChanged = false;
+if (g.includes(heapOld)) { g = g.replace(heapOld, heapNew); gChanged = true; }
+if (g.includes(abiOld)) { g = g.replace(abiOld, abiNew); gChanged = true; }
+if (gChanged) {
+  fs.writeFileSync(gp, g);
+  console.log("gradle.properties patched: 4 GB heap, arm64-v8a only");
+} else if (!g.includes("-Xmx4096m") || !g.includes("reactNativeArchitectures=arm64-v8a")) {
+  console.error("gradle.properties: expected template lines not found - prebuild output changed?");
+  process.exit(1);
+}
+
+// --- app/build.gradle: release signing ---
 const p = "android/app/build.gradle";
 let s = fs.readFileSync(p, "utf8");
 if (s.includes("signingConfig signingConfigs.release")) {
