@@ -605,7 +605,10 @@ export function EventComposer({
    * The server names its refusals; this prints the one it sent.
    */
   function reportSaveError(err: unknown) {
-    if (err instanceof ThetaError && err.fields.some((f) => ADVANCED_FIELDS.has(f.path))) setAdvancedChoice(true);
+    // An edit's groups are not in Avanceret but in their own search.
+    if (err instanceof ThetaError && err.fields.some((f) => ADVANCED_FIELDS.has(f.path) && !(isEdit && f.path === "groupIds"))) {
+      setAdvancedChoice(true);
+    }
     const pin = pinProblem(err).pin;
     setPinError(pin);
     if (pin === undefined) setError(errorText(err, t.saveFailed));
@@ -881,9 +884,12 @@ export function EventComposer({
     // `listed` goes with the move (true alongside one is a 422).
     const moving = editEvent.groupless && form.groupIds.length > 0;
     if (editEvent.groupless && !moving && form.listed !== editEvent.listed) patch.listed = form.listed;
+    // The groups against what the form OPENED with, not the live event: the
+    // page refetches under an open "Redigér begivenhed", and a title saved
+    // there must not put back groups somebody else has changed since.
     const placed = !editEvent.groupless;
-    if (placed && form.hostGroupId !== (editEvent.hostGroup?.id ?? null)) patch.hostGroupId = form.hostGroupId;
-    const before = editEvent.groups.map((g) => g.id);
+    if (placed && form.hostGroupId !== baseline.hostGroupId) patch.hostGroupId = form.hostGroupId;
+    const before = baseline.groupIds;
     if (
       placed &&
       (before.length !== form.groupIds.length || before.some((id) => !form.groupIds.includes(id)))
@@ -1786,8 +1792,10 @@ export function EventComposer({
       // "You are in no groups" is not true while they load or could not be read.
       emptyText={groupsMessage ?? t.noGroupsYet}
       missingText={showMissing && missing.group ? t.organizerMissing : undefined}
-      // "+ Ny gruppe" (OSO-1385) on a new event, once the reader's groups are read.
-      canCreateGroup={!isEdit && groupsMessage === null}
+      // "+ Ny gruppe" (OSO-1385), once the reader's groups are read. On an
+      // edit the group made becomes the Arrangør (`setArranger`): a personal
+      // event's organiser in no group yet can still move it into one.
+      canCreateGroup={groupsMessage === null}
       // No ✕ while co-organizing groups are there: one would take the Arrangør's place, and the next pick its own.
       onClear={form.groupIds.length > 1 ? undefined : () => setGroups([], { hostGroupId: null })}
     />

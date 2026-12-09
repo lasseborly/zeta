@@ -262,8 +262,8 @@ function arrangerName() {
   return remove?.getAttribute("aria-label")!.slice("Fjern ".length) ?? "";
 }
 
-/** An edit's one group search ("Arrangeret af"), all its groups, the first the Arrangør. */
-const editGroups = () => screen.queryByRole("combobox", { name: "Arrangeret af" });
+/** An edit's one group search, all its groups, the first the Arrangør: known by its help. */
+const editGroups = () => screen.queryByRole("combobox", { description: /Den første gruppe er arrangør/ });
 
 /** Pick a group in the search `field`, by name. */
 function pickIn(field: HTMLElement, name: string) {
@@ -1410,7 +1410,7 @@ describe("EventComposer — one part of an event, edited in place (`section`)", 
     render(<EventComposer open section="info" editEvent={event as never} onClose={onClose} />, { wrapper });
 
     // Which groups hold it is the organisers' call (OSO-1228): a co-editor has no group search.
-    expect(screen.queryByRole("combobox", { name: "Arrangeret af" })).toBeNull();
+    expect(editGroups()).toBeNull();
     fireEvent.change(screen.getByPlaceholderText("Hvad hedder begivenheden?"), { target: { value: "Årsmøde" } });
     fireEvent.click(screen.getByRole("button", { name: "Gem ændringer" }));
 
@@ -1420,7 +1420,7 @@ describe("EventComposer — one part of an event, edited in place (`section`)", 
 
   const organiser = { ...event, can: { manageEditors: true } };
   function pickGroup(name: string) {
-    const search = screen.getByRole("combobox", { name: "Arrangeret af" });
+    const search = editGroups()!;
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: name } });
     fireEvent.click(within(screen.getByRole("listbox", { name: "Forslag" })).getByRole("option", { name: new RegExp(`^${name}`) }));
@@ -1434,7 +1434,7 @@ describe("EventComposer — one part of an event, edited in place (`section`)", 
     expect(screen.queryByRole("combobox", { name: "Find en gruppe" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Beta" })).toBeNull();
     // Beta is chosen, so only Alfa is offered.
-    const search = screen.getByRole("combobox", { name: "Arrangeret af" });
+    const search = editGroups()!;
     fireEvent.focus(search);
     const suggestions = within(screen.getByRole("listbox", { name: "Forslag" }));
     expect(suggestions.getAllByRole("option")).toEqual([suggestions.getByRole("option", { name: /^Alfa/ })]);
@@ -1444,6 +1444,19 @@ describe("EventComposer — one part of an event, edited in place (`section`)", 
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(patched).toEqual({ groupIds: [20, 10], hostGroupId: 20 });
+  });
+
+  it("info: a save does not put back groups changed under the open form", async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(<EventComposer open section="info" editEvent={organiser as never} onClose={onClose} />, { wrapper });
+    // Somebody else added Alfa meanwhile; the page refetched.
+    const moved = { ...organiser, groups: [{ id: 20, slug: "beta", name: "Beta" }, { id: 10, slug: "alfa", name: "Alfa" }] };
+    rerender(<EventComposer open section="info" editEvent={moved as never} onClose={onClose} />);
+    fireEvent.change(screen.getByPlaceholderText("Hvad hedder begivenheden?"), { target: { value: "Årsmøde" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gem ændringer" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patched).toEqual({ title: "Årsmøde" });
   });
 
   it("info: an event's group the organiser cannot pick keeps its chip, and its place", async () => {
@@ -1469,7 +1482,7 @@ describe("EventComposer — one part of an event, edited in place (`section`)", 
     };
     render(<EventComposer open section="info" editEvent={organiser as never} onClose={vi.fn()} />, { wrapper });
 
-    fireEvent.focus(screen.getByRole("combobox", { name: "Arrangeret af" }));
+    fireEvent.focus(editGroups()!);
     const gamma = within(screen.getByRole("listbox", { name: "Forslag" })).getByRole("option", { name: /^Gamma/ });
     expect(gamma).toHaveAttribute("aria-disabled", "true");
     expect(gamma).toHaveTextContent("Kun grupper, du er admin af.");

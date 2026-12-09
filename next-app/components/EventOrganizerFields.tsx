@@ -118,12 +118,16 @@ export function OrganizerField({
   const missingId = `${id}-missing`;
   const labelId = `${id}-label`;
   const helpId = `${id}-groups-help`;
+  const moveId = `${id}-move`;
+  /** A personal event with a group picked: it moves into it on save. */
+  const moving = !!editEvent?.groupless && groupIds.length > 0;
 
   return (
     <div className="space-y-2">
       <div>
         <label id={labelId} htmlFor="event-host-group" className="block text-xs font-medium text-muted-foreground mb-1">
-          {editEvent ? t.organizedBy : t.organizerRequired}
+          {/* A group event's groups are required; a personal event's are its move. */}
+          {editEvent?.groupless ? t.organizedBy : t.organizerRequired}
         </label>
         {myGroups.length === 0 && !foreign ? (
           <p className="text-sm text-subtle-foreground">{emptyText}</p>
@@ -159,7 +163,7 @@ export function OrganizerField({
             // The first is the Arrangør, any of the reader's groups; the rest are groups they administer.
             disabledReason={(g) => (groupIds.length > 0 && !administers(myGroups, g.id) ? te.coGroupsOnlyAdmin : null)}
             invalid={!!missingText}
-            describedBy={missingText ? `${helpId} ${missingId}` : helpId}
+            describedBy={[helpId, moving && moveId, missingText && missingId].filter(Boolean).join(" ")}
           />
         )}
         {editEvent && (
@@ -168,8 +172,10 @@ export function OrganizerField({
           </p>
         )}
         {/* A personal event with a group picked moves into it on save, for good (OSO-1643). */}
-        {editEvent?.groupless && groupIds.length > 0 && (
-          <p className="mt-1 text-sm text-muted-foreground">{tGroupless.moveNote}</p>
+        {moving && (
+          <p id={moveId} role="status" className="mt-1 text-sm text-muted-foreground">
+            {tGroupless.moveNote}
+          </p>
         )}
         {/* A button, not an option in the select: arrowing through a select picks as it goes (Chrome, Firefox on Windows and Linux). */}
         {canCreateGroup && !locked && !foreign && (

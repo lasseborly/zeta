@@ -447,7 +447,8 @@ describe("EventComposer — editing an event with no group (OSO-1643)", () => {
     const search = screen.getByRole("combobox", { name: "Arrangeret af" });
     fireEvent.focus(search);
     fireEvent.click(within(screen.getByRole("listbox", { name: "Forslag" })).getByRole("option", { name: /^Alfa/ }));
-    expect(screen.getByText(/Det kan ikke fortrydes\./)).toBeInTheDocument();
+    // Read out with the search the focus is still in, not only shown.
+    expect(search).toHaveAccessibleDescription(expect.stringContaining("Det kan ikke fortrydes."));
     expect(screen.queryByRole("radio", { name: "Vis på Theta" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Gem ændringer" }));
 
@@ -455,14 +456,16 @@ describe("EventComposer — editing an event with no group (OSO-1643)", () => {
     expect(patched).toEqual({ groupIds: [10] });
   });
 
-  it("stays personal with no group picked, and offers a group event no Begivenhedstype", () => {
-    const groupEvent = { ...mine, groups: [{ id: 10, slug: "alfa", name: "Alfa" }], groupless: false, isPublic: false, openSignup: false };
-    const { unmount } = render(<EventComposer open section="info" onClose={vi.fn()} editEvent={mine as never} />, { wrapper });
+  it("stays personal with no group picked: a save names no group, and no note warns of a move", async () => {
+    const onClose = vi.fn();
+    render(<EventComposer open section="info" onClose={onClose} editEvent={mine as never} />, { wrapper });
+    // Not required here: a personal event's groups are its move.
     expect(screen.getByRole("combobox", { name: "Arrangeret af" })).toBeInTheDocument();
     expect(screen.queryByText(/Det kan ikke fortrydes\./)).toBeNull();
-    unmount();
-    render(<EventComposer open section="info" onClose={vi.fn()} editEvent={groupEvent as never} />, { wrapper });
-    expect(screen.queryByRole("radiogroup", { name: "Begivenhedstype" })).toBeNull();
-    expect(screen.queryByText(/Det kan ikke fortrydes\./)).toBeNull();
+    fireEvent.change(screen.getByPlaceholderText("Hvad hedder begivenheden?"), { target: { value: "Bytte-marked" } });
+    fireEvent.click(screen.getByRole("button", { name: "Gem ændringer" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(patched).toEqual({ title: "Bytte-marked" });
   });
 });

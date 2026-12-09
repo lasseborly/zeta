@@ -133,7 +133,7 @@ describe("Arrangør", () => {
   it("searches an edit's groups in one field, past the first only those the reader administers", () => {
     const onGroupsChange = vi.fn();
     render(field({ onGroupsChange, groupIds: [20 as never], editEvent: base }));
-    const search = screen.getByRole("combobox", { name: "Arrangeret af" });
+    const search = screen.getByRole("combobox", { name: "Arrangør *" });
     fireEvent.focus(search);
     const kokkenet = within(screen.getByRole("listbox", { name: "Forslag" })).getByRole("option", { name: /^Køkkenet/ });
     expect(kokkenet).toHaveAttribute("aria-disabled", "true");
