@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { defineMessages } from "../core";
 
 /**
@@ -24,6 +25,10 @@ export default defineMessages({
     noMicBody: "Du kan give adgang under Indstillinger.",
     addImage: "Tilføj billede",
     sendClientInfo: (info: string) => `Send teknisk info med: ${info}`,
+    // The web's `help` line (cFeedback.ts): the FAQ, the guide and the support mail. Nodes arrive keyed.
+    help: (faq: ReactNode, guide: ReactNode, mail: ReactNode): ReactNode[] => ["Har du et spørgsmål? Se ", faq, " og ", guide, ", eller skriv til ", mail, "."],
+    faqLink: "ofte stillede spørgsmål",
+    guideLink: "brugervejledningen",
     sendFeedback: "Send feedback",
     sending: "Sender…",
     uploading: "Uploader…",
@@ -57,6 +62,9 @@ export default defineMessages({
     noMicBody: "You can allow access in Settings.",
     addImage: "Add image",
     sendClientInfo: (info) => `Send technical info along: ${info}`,
+    help: (faq, guide, mail) => ["Got a question? See the ", faq, " and the ", guide, ", or write to ", mail, "."],
+    faqLink: "FAQ",
+    guideLink: "user guide",
     sendFeedback: "Send feedback",
     sending: "Sending…",
     uploading: "Uploading…",
@@ -89,6 +97,9 @@ export default defineMessages({
     noMicBody: "Inissiiffinni akuersissuteqarsinnaavutit.",
     addImage: "Assimik ilanngussigit",
     sendClientInfo: (info) => `Paasissutissat teknikkimut tunngasut ilanngullugit nassiukkit: ${info}`,
+    help: (faq, guide, mail) => ["Har du et spørgsmål? Se ", faq, " og ", guide, ", eller skriv til ", mail, "."],
+    faqLink: "ofte stillede spørgsmål",
+    guideLink: "brugervejledningen",
     sendFeedback: "Utertitsineq nassiuguk",
     sending: "Nassiunneqarpoq…",
     uploading: "Ilineqarpoq…",
@@ -107,6 +118,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "introBody", "introTitle",
+    "introBody", "introTitle", "help", "faqLink", "guideLink",
   ],
 });

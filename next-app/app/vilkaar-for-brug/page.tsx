@@ -73,13 +73,17 @@ export default function VilkaarForBrugPage() {
 
         <Section title="3. Din konto">
           <p>
-            Du skal være fyldt 18 år for at have en konto på Theta. Du må kun have én konto,
-            og du må ikke give dig ud for at være en anden.
+            Du skal være fyldt 18 år for at have en konto på Theta, og du må kun have én
+            konto.
+          </p>
+          <p>
+            Du må ikke udgive dig for at være nogen, du ikke er. Brud kan medføre blokering
+            fra Theta.
           </p>
           <p>
             Vi kan bede dig om at verificere dig, for eksempel med MitID, før du kan skrive,
-            reagere, sende beskeder og blive medlem af grupper. Du har selv ansvaret for, at ingen andre logger
-            ind på din konto.
+            reagere, sende beskeder og blive medlem af grupper. Du har selv ansvaret for, at
+            ingen andre logger ind på din konto.
           </p>
         </Section>
 

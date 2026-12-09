@@ -61,6 +61,7 @@ import { isSealed } from "../crypto/dm/cipher.ts";
 import { DmKeysUnavailableError } from "../crypto/dm/errors.ts";
 import { conversationKeys, ensureConversationKey } from "../crypto/dm/keys.ts";
 import { excerptRef, openText, sealText } from "../modules/dms/sealed.ts";
+import { goneConversations } from "./dm-keys.ts";
 import { EMAIL_PREFERENCE_FIELDS } from "../modules/notifications/policy.ts";
 import { holdLockId, type HoldKey } from "../modules/notifications/push-hold.ts";
 import type { Block } from "../lib/body-blocks.ts";
@@ -2195,6 +2196,11 @@ async function sealDmExcerpt(
  *
  * A row whose excerpt will not open (tamper, a shredded conversation) gets
  * `''`: no preview, never ciphertext in a push or a mail.
+ *
+ * A row whose CONVERSATION IS GONE (a deleted group chat, OSO-1983) gets `''`
+ * too, but is not an open failure: the key went with the row on purpose. Asked
+ * only about the conversations no key came back for, so a page of readable
+ * DMs costs no extra query.
  */
 export async function openDmExcerpts<T extends { notificationType: number; data: Record<string, unknown> }>(
   ctx: DataContext,
@@ -2224,9 +2230,13 @@ export async function openDmExcerpts<T extends { notificationType: number; data:
     });
   }
 
+  const keyless = [...sealed].map((r) => Number(r.data["conversation_id"])).filter((id) => !keys.has(id));
+  const gone = keyless.length === 0 ? new Set<number>() : await goneConversations(ctx, keyless);
+
   return rows.map((r) => {
     if (!sealed.has(r)) return r;
     const conversationId = Number(r.data["conversation_id"]);
+    if (gone.has(conversationId)) return { ...r, data: { ...r.data, excerpt: "" } };
     const excerpt = openText(
       keys.get(conversationId),
       excerptRef(idOf(r), conversationId),

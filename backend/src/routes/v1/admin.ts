@@ -4,6 +4,7 @@ import { adminUserVerification } from "./identity-verification.ts";
 import { z } from "zod";
 import { withData, type DataContext } from "../../data/context.ts";
 import {
+  bannedIdentitiesRepo,
   discoveryRepo,
   groupFeaturesRepo,
   groupsRepo,
@@ -86,9 +87,13 @@ import {
 } from "../../modules/feedback/transcription.ts";
 import {
   appUrl,
+  buildAccountDeletedEmail,
   buildFeedbackReplyEmail,
+  sendEmail,
   sendEmailInTx,
 } from "../../modules/mail/index.ts";
+import { groupSummary } from "../../modules/groups/serialize.ts";
+import { reportError } from "../../sentry.ts";
 import { publicTierSet } from "../../modules/media/tier.ts";
 import { mediaUrl } from "../../modules/media/url.ts";
 import { scopeAdmits } from "../../modules/uploads/scope.ts";
@@ -109,8 +114,12 @@ import {
   MAX_FEEDBACK_IMAGE_UPLOADS,
   type FeedbackReceipt,
 } from "../../schemas/feedback.ts";
-import { entityId } from "../../schemas/common.ts";
-import { UserFeatureSchema, UserSummarySchema } from "../../schemas/user.ts";
+import { entityId, timestamp } from "../../schemas/common.ts";
+import {
+  AccountDeletionPreviewSchema,
+  UserFeatureSchema,
+  UserSummarySchema,
+} from "../../schemas/user.ts";
 import adminMessages from "../../messages/admin.ts";
 import sharedMessages from "../../messages/shared.ts";
 
@@ -1931,12 +1940,28 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       dmStrangersRevoked: z.boolean(),
       /** OSO-1577: MitID, "Verificeret af Theta" (who granted it, and the note), and an open request. */
       verification: AdminUserVerificationSchema,
+      /** A platform admin (`users.admin`): /admin/brugere offers neither suspending nor deleting one. */
+      siteAdmin: z.boolean(),
+      /**
+       * Suspended right now by Theta's staff: signed out and refused at sign-in
+       * until `until`, or until lifted when `until` is `null`. `null` when not suspended.
+       */
+      suspension: z
+        .object({ until: timestamp().nullable() })
+        .nullable(),
     })
     .meta({ id: "AdminUserLookup" });
 
+  /** Suspended right now, as `CAN_HOLD_A_SESSION` (src/data/sessions.ts) refuses one. */
+  function suspensionOf(till: Date | null): { until: string | null } | null {
+    if (till == null || till.getTime() < Date.now()) return null;
+    return { until: till.getTime() >= usersRepo.SUSPENDED_UNTIL_LIFTED.getTime() ? null : till.toISOString() };
+  }
+
   async function adminUserLookup(
     ctx: DataContext,
-    user: { id: number; email: string } & Parameters<typeof displayName>[0],
+    user: { id: number; email: string; admin: boolean; suspendedTill: Date | null } &
+      Parameters<typeof displayName>[0],
   ): Promise<z.infer<typeof AdminUserLookupSchema>> {
     const [invitation, invitedCount, reviewAccount, dmStrangersRevoked, verification] = await Promise.all([
       personalInvitesRepo.invitationOf(ctx, user.id),
@@ -1958,6 +1983,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       reviewAccount,
       dmStrangersRevoked,
       verification,
+      siteAdmin: user.admin,
+      suspension: suspensionOf(user.suspendedTill),
     };
   }
 
@@ -2137,6 +2164,195 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         return adminUserLookup(ctx, user);
       });
       return ok(result);
+    },
+  });
+
+  /* suspending and deleting an account (/admin/brugere) */
+
+  /**
+   * The two refusals both actions share, before anything is read: yourself,
+   * and (inside the transaction, once the row is read) a platform admin. A
+   * platform admin is taken off by removing the flag first, a deliberate
+   * second step, never by a colleague's click on this page.
+   */
+  function refuseSelf(request: { optionalUser(): { id: number } | null }, id: number, message: string) {
+    if (request.optionalUser()?.id === id) throw new Problem("conflict", { message });
+  }
+
+  const SUSPENSION_DAYS = { "7d": 7, "30d": 30 } as const;
+
+  defineRoute(app, {
+    method: "PUT",
+    url: "/admin/users/:id/suspension",
+    visibility: STAFF,
+    tier: "internal",
+    summary: "Suspender en bruger i 7 dage, 30 dage eller til det ophæves.",
+    description:
+      "Site admins only. Sets `suspended_at` and `suspended_till` and revokes " +
+      "every session of the person, so web and app sign out at once; sign-in " +
+      "refuses them until the suspension ends. Their content stays. Their " +
+      "MitID and CPR hashes are kept as barred for as long (`banned_identities`), " +
+      "so a new account cannot take their place. Suspending again replaces the " +
+      "end. `409 conflict` for a platform admin or yourself; 404 for an " +
+      "unknown user. Answers with the person as `GET /admin/users/lookup` does.",
+    schema: {
+      params: AdminUserIdParams,
+      body: z
+        .object({ length: z.enum(["7d", "30d", "untilLifted"]) })
+        .meta({ id: "SuspendUserBody" }),
+    },
+    response: { data: AdminUserLookupSchema },
+    handler: async (request) => {
+      requireSiteAdmin(request);
+      const targetId = request.params.id;
+      refuseSelf(request, targetId, t(adminMessages).staffCannotSuspendSelf);
+      const { length } = request.body;
+      const till =
+        length === "untilLifted"
+          ? usersRepo.SUSPENDED_UNTIL_LIFTED
+          : new Date(Date.now() + SUSPENSION_DAYS[length] * 24 * 60 * 60 * 1000);
+      const result = await request.data(async (ctx) => {
+        const user = await usersRepo.findUserById(ctx, targetId);
+        if (!user) throw new Problem("notFound");
+        if (user.admin) throw new Problem("conflict", { message: t(adminMessages).staffCannotSuspendSiteAdmin });
+        await usersRepo.suspendAccount(ctx, user.id, till);
+        await bannedIdentitiesRepo.banIdentitiesOf(
+          ctx,
+          user.id,
+          "suspended",
+          length === "untilLifted" ? null : till,
+        );
+        return adminUserLookup(ctx, { ...user, suspendedTill: till });
+      });
+      request.log.info(
+        {
+          staffId: request.optionalUser()?.id,
+          targetId,
+          action: "suspend",
+          until: length === "untilLifted" ? "lifted" : till.toISOString(),
+        },
+        "staff suspended an account",
+      );
+      return ok(result);
+    },
+  });
+
+  defineRoute(app, {
+    method: "DELETE",
+    url: "/admin/users/:id/suspension",
+    visibility: STAFF,
+    tier: "internal",
+    summary: "Ophæv en brugers suspension.",
+    description:
+      "Site admins only. Clears `suspended_at` and `suspended_till` and the " +
+      "suspension's barred identities; the person can sign in again. Sessions " +
+      "the suspension ended stay ended. Lifting an account that is not " +
+      "suspended changes nothing. 404 for an unknown user. Answers with the " +
+      "person as `GET /admin/users/lookup` does.",
+    schema: { params: AdminUserIdParams },
+    response: { data: AdminUserLookupSchema },
+    handler: async (request) => {
+      requireSiteAdmin(request);
+      const targetId = request.params.id;
+      const result = await request.data(async (ctx) => {
+        const user = await usersRepo.findUserById(ctx, targetId);
+        if (!user) throw new Problem("notFound");
+        await bannedIdentitiesRepo.liftIdentityBansOf(ctx, user.id);
+        await usersRepo.liftSuspension(ctx, user.id);
+        return adminUserLookup(ctx, { ...user, suspendedTill: null });
+      });
+      request.log.info(
+        { staffId: request.optionalUser()?.id, targetId, action: "liftSuspension" },
+        "staff lifted a suspension",
+      );
+      return ok(result);
+    },
+  });
+
+  defineRoute(app, {
+    method: "GET",
+    url: "/admin/users/:id/deletion-preview",
+    visibility: STAFF,
+    tier: "internal",
+    summary: "Hvad en sletning af brugerens konto vil fjerne.",
+    description:
+      "Site admins only. `GET /me/deletion-preview` for the person: the counts " +
+      "are what THEY can see, read as them, because a platform admin's own " +
+      "view would leave out every group the admin is not in. " +
+      "`soleAdminGroups` non-empty means `DELETE /admin/users/{id}` will " +
+      "answer `409 lastAdmin`. 404 for an unknown user.",
+    schema: { params: AdminUserIdParams },
+    response: { data: AccountDeletionPreviewSchema },
+    handler: async (request) => {
+      requireSiteAdmin(request);
+      const targetId = request.params.id;
+      const exists = await request.data((ctx) => usersRepo.findUserById(ctx, targetId));
+      if (!exists) throw new Problem("notFound");
+      // READ ONLY, AS THE PERSON: their counts, not what staff can see.
+      const preview = await withData({ id: targetId, isStaff: false }, (ctx) =>
+        usersRepo.accountDeletionPreview(ctx, targetId),
+      );
+      return ok({ ...preview, soleAdminGroups: preview.soleAdminGroups.map(groupSummary) });
+    },
+  });
+
+  defineRoute(app, {
+    method: "DELETE",
+    url: "/admin/users/:id",
+    visibility: STAFF,
+    tier: "internal",
+    summary: "Slet en brugers konto.",
+    description:
+      "Site admins only. IMMEDIATE AND FINAL, with exactly the effect of the " +
+      "person's own `DELETE /me`: their events and documents go, every post, " +
+      "comment and message becomes a \"slettet\" placeholder, and the account " +
+      "row goes with every session. Their MitID and CPR hashes are kept as " +
+      "barred for good (`banned_identities`), so they cannot register again. " +
+      "A receipt is mailed to their address. `409 lastAdmin` naming the " +
+      "groups they are the only admin of (see " +
+      "`GET /admin/users/{id}/deletion-preview`); `409 conflict` for a platform " +
+      "admin or yourself; 404 for an unknown user.",
+    schema: { params: AdminUserIdParams },
+    response: { noContent: true },
+    handler: async (request) => {
+      requireSiteAdmin(request);
+      const targetId = request.params.id;
+      refuseSelf(request, targetId, t(adminMessages).staffCannotDeleteSelf);
+      const deleted = await request.data(async (ctx) => {
+        const user = await usersRepo.findUserById(ctx, targetId);
+        if (!user) throw new Problem("notFound");
+        if (user.admin) throw new Problem("conflict", { message: t(adminMessages).staffCannotDeleteSiteAdmin });
+        await usersRepo.lockAccountDeletions(ctx);
+        // Under the admin's RLS, which sees every membership and group; the
+        // same rule `DELETE /me` asks, about somebody else.
+        const preview = await usersRepo.accountDeletionPreview(ctx, user.id);
+        if (preview.soleAdminGroups.length > 0) {
+          const names = preview.soleAdminGroups.map((g) => g.name).join(", ");
+          throw new Problem("lastAdmin", { message: t(adminMessages).staffSoleGroupAdmin(names) });
+        }
+        // Before the deletion, which takes the profile and the grant with it.
+        await bannedIdentitiesRepo.banIdentitiesOf(ctx, user.id, "deleted", null);
+        await usersRepo.deleteAccount(ctx, user.id);
+        return user;
+      });
+      request.log.info(
+        { staffId: request.optionalUser()?.id, targetId, action: "delete" },
+        "staff deleted an account",
+      );
+
+      /**
+       * AFTER THE COMMIT, AS `DELETE /me` DOES: the account is gone, so a
+       * failed receipt is logged and reported, never a 500.
+       */
+      try {
+        await sendEmail(
+          withLocale(deleted.locale, () => buildAccountDeletedEmail({ to: deleted.email })),
+          request.log,
+        );
+      } catch (err) {
+        request.log.error({ err, targetId }, "staff account deletion: receipt mail failed");
+        reportError(err, { requestId: request.id, where: "DELETE /admin/users/{id} receipt mail" });
+      }
     },
   });
 }

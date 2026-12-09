@@ -7,7 +7,10 @@ export default defineMessages({
     cannotBlockSelf: "Du kan ikke blokere dig selv.",
     soleGroupAdmin: (names: string) =>
       `Du er den eneste administrator af ${names}. Gør en anden til ` +
-      "administrator, før du sletter din konto.",
+      "administrator, eller bekræft, at grupperne skal slettes sammen med din konto.",
+    soleAdminGroupHasSubGroups: (names: string) =>
+      `Undergrupperne af ${names} bliver ikke slettet med din konto. Slet eller flyt ` +
+      "dem, eller gør en anden til administrator, før du sletter din konto.",
     lastSiteAdmin:
       "Du er den sidste administrator af Theta. Gør en anden til " +
       "administrator, før du sletter din konto.",
@@ -33,7 +36,10 @@ export default defineMessages({
     cannotBlockSelf: "You can't block yourself.",
     soleGroupAdmin: (names) =>
       `You're the only admin of ${names}. Make someone else an ` +
-      "admin before you delete your account.",
+      "admin, or confirm that the groups should be deleted along with your account.",
+    soleAdminGroupHasSubGroups: (names) =>
+      `The subgroups of ${names} aren't deleted with your account. Delete or move ` +
+      "them, or make someone else an admin, before you delete your account.",
     lastSiteAdmin:
       "You're the last admin of Theta. Make someone else an " +
       "admin before you delete your account.",
@@ -58,8 +64,11 @@ export default defineMessages({
     inGroupOrMessageable: "inGroup imaluunniit messageableBy taaguk.",
     cannotBlockSelf: "Imminut assersorsinnaanngilatit.",
     soleGroupAdmin: (names) =>
-      `Uani aqutsisuuvutit kisivit: ${names}. Kontot peertinnagu alla ` +
-      "aqutsisunngortiguk.",
+      `Uani aqutsisuuvutit kisivit: ${names}. Alla aqutsisunngortiguk, ` +
+      "imaluunniit eqimattat kontutit peerneqarneranut ilanngullugit peerneqassasut uppernarsaruk.",
+    soleAdminGroupHasSubGroups: (names) =>
+      `Eqimattat ${names} ataaniittut kontutit peerneqarneranut ilanngullugit ` +
+      "peerneqassanngillat. Kontot peertinnagu piikkit nuutikkilluunniit, imaluunniit alla aqutsisunngortiguk.",
     lastSiteAdmin:
       "Theta-mi aqutsisuuvutit kingulleq. Kontot peertinnagu alla " +
       "aqutsisunngortiguk.",
@@ -80,4 +89,6 @@ export default defineMessages({
     searchUnknownType: (type) => `Suussuseq ilisimaneqanngitsoq: ${type}.`,
     searchPerTypeNoCursor: "perType quppernermik ataatsimik tunniussivoq, cursor atorlugu qupperneqarsinnaanngilaq.",
   },
+  // Greenlandic not yet reviewed: shown in Danish.
+  klPending: ["soleGroupAdmin", "soleAdminGroupHasSubGroups"],
 });

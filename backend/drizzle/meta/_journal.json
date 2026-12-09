@@ -1303,6 +1303,48 @@
       "when": 1796730266402,
       "tag": "0185_posts_hidden_by",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1796734940052,
+      "tag": "0186_member_list_role_first",
+      "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1796742865246,
+      "tag": "0187_staff_suspend_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 188,
+      "version": "7",
+      "when": 1796751516876,
+      "tag": "0188_conversations_gone",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1796751517876,
+      "tag": "0189_feedback_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796796416566,
+      "tag": "0190_illegal_reports_in_operator_digest",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1796796476566,
+      "tag": "0191_daily_digest_opt_in",
+      "breakpoints": true
     }
   ]
 }

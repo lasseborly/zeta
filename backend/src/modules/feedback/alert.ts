@@ -3,9 +3,9 @@ import { config } from "../../config.ts";
 /**
  * WHERE OPERATOR MAIL GOES, or `null` for "nowhere".
  *
- * Feedback no longer mails the operator on submission: it waits for the
- * weekday morning mail (`notifications/operator-digest.ts`), which reads the same
- * variable. The illegal-content alert still goes at once and reads it here.
+ * Nothing mails the operator the moment it happens: feedback, verification
+ * requests and illegal-content reports wait for the weekday morning mail
+ * (`notifications/operator-digest.ts`), the one reader of this.
  *
  * NOWHERE IS A SUPPORTED ANSWER, not a misconfiguration to warn about: a dev
  * box, a fork or a preview environment has no operator to tell, and an empty

@@ -54,7 +54,7 @@
     "oidc-provider": "9.15.1",
     "pg-boss": "^11.0.4",
     "pino-std-serializers": "7.1.0",
-    "postgres": "^3.4.7",
+    "postgres": "^4.2.0",
     "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6",
     "undici": "^6.29.1",

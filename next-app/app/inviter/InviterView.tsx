@@ -33,14 +33,14 @@ import { cn } from "@/components/ui/cn";
 const QrDialog = dynamic(() => import("@/components/QrDialog").then((mod) => mod.QrDialog), { ssr: false });
 
 /**
- * INVITER TIL THETA on the web (OSO-1015) — the app's screen (OSO-975) at the
- * same path; inside the app the native one opens instead. My live links,
+ * INVITER TIL THETA (OSO-1015), the web's alone: the app opens this page too
+ * (its own screen, OSO-975, was removed 2026-12-08). My live links,
  * newest first, each with what it recommends and how many came through it.
  * Deaktivér asks first.
  *
  * "Kan invitere" switched off (OSO-454's kill switch): the links are dead, so
  * nothing to make or copy, and no sentence saying you can — but the list
- * stays, and so does Deaktivér. As in the app.
+ * stays, and so does Deaktivér.
  */
 export function InviterView() {
   const tm = useT(m);
