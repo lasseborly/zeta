@@ -65438,7 +65438,7 @@
       },
       "patch": {
         "summary": "Ret en begivenhed.",
-        "description": "PUT became PATCH (§1.7): an absent key is untouched, an explicit `null` clears. Server-owned fields answer `400 readOnlyField` BY NAME rather than being silently ignored. `groupIds`, when present, replaces the set wholesale and re-checks membership on every named group (E4). Only a title, location or time change wakes the attendees.",
+        "description": "PUT became PATCH (§1.7): an absent key is untouched, an explicit `null` clears. Server-owned fields answer `400 readOnlyField` BY NAME rather than being silently ignored. `groupIds`, when present, replaces the set wholesale and re-checks membership on every named group (E4). On a groupless event it moves the event into those groups for good (its organizer only): `groupless` and `listed` turn false, the discussion is re-filed under the group and its removals are dropped. Only a title, location or time change wakes the attendees.",
         "requestBody": {
           "required": true,
           "content": {
