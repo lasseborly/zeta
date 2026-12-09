@@ -17,6 +17,7 @@ import {
   runBroadcastFanoutJob,
   runDigestForUser,
   runDigestJob,
+  runEmailFlushSweepJob,
   runEmailJob,
   runEventReminderJob,
   runExpireTempBansJob,
@@ -204,10 +205,10 @@ describe("notify()", () => {
       { notificationId: created!.id, userId: alice.id },
     ]);
 
-    const emailJobs = queue.jobs.filter((j) => j.queue === QUEUES.email);
+    const emailJobs = queue.jobs.filter((j) => j.queue === QUEUES.emailFlush);
     expect(emailJobs[0]!.data).toEqual({ userId: alice.id });
-    // An hour after THIS notification. No dedupe: the job decides whether
-    // the user's queue is due, so every row can safely schedule its own.
+    // An hour after THIS notification. Every row asks; pg-boss keeps one
+    // waiting per member (`emailFlush`, covered in job-pool.test.ts).
     expect(emailJobs[0]!.options).toEqual({ startAfterSeconds: 3600 });
 
     const pending = await admin`
@@ -395,7 +396,7 @@ describe("notify()", () => {
     expect(queue.for(QUEUES.push)).toEqual([
       expect.objectContaining({ userId: alice.id }),
     ]);
-    expect(queue.for(QUEUES.email)).toEqual([{ userId: alice.id }]);
+    expect(queue.for(QUEUES.emailFlush)).toEqual([{ userId: alice.id }]);
 
     const rows = await admin<{ user_id: number }[]>`
       SELECT user_id FROM notifications WHERE user_id IN (${alice.id}, ${bot.id})`;
@@ -438,7 +439,7 @@ describe("notify()", () => {
         }),
       );
       expect(queue.for(QUEUES.push)).toHaveLength(1);
-      expect(queue.for(QUEUES.email)).toHaveLength(1);
+      expect(queue.for(QUEUES.emailFlush)).toHaveLength(1);
     } finally {
       await admin`UPDATE users SET last_seen_at = NULL WHERE id = ${alice.id}`;
     }
@@ -469,7 +470,7 @@ describe("notify()", () => {
     );
 
     expect(queue.for(QUEUES.push)).toEqual([]);
-    expect(queue.for(QUEUES.email)).toHaveLength(1);
+    expect(queue.for(QUEUES.emailFlush)).toHaveLength(1);
   });
 
   it("sends nothing at all for a muted group", async () => {
@@ -1898,6 +1899,50 @@ describe("email job", () => {
   });
 
   /**
+   * ONE WAITING JOB PER MEMBER (`emailFlush`): the row's own send may have
+   * been dropped for the run that found it too young, so that run queues
+   * the one that will send it, for when it comes due. With nothing queued,
+   * it queues nothing.
+   */
+  it("comes back for rows that are not due yet, and only then", async () => {
+    const followUps = () =>
+      queue.jobs
+        .filter((j) => j.queue === QUEUES.emailFlush && j.data.userId === alice.id)
+        .map((j) => j.options?.startAfterSeconds);
+
+    expect(await runEmailJob({ userId: alice.id })).toMatchObject({ mailed: 0 });
+    expect(followUps()).toEqual([]);
+
+    await queueNotification(false, 59);
+    expect(await runEmailJob({ userId: alice.id })).toMatchObject({ mailed: 0 });
+    const [delay] = followUps();
+    // A minute left, plus the five seconds every come-back adds.
+    expect(delay).toBeGreaterThanOrEqual(60);
+    expect(delay).toBeLessThanOrEqual(66);
+  });
+
+  /**
+   * THE BACKSTOP for a flush that was never queued (a send after the commit
+   * that failed): members with a row past its hour get one, due now. Rows not
+   * yet due, and rows older than the sweep's window, are left alone.
+   */
+  it("sweeps up members whose due rows have no flush coming, within its window", async () => {
+    const swept = () =>
+      queue.jobs
+        .filter((j) => j.queue === QUEUES.emailFlush && j.data.userId === alice.id)
+        .map((j) => j.options?.startAfterSeconds);
+
+    await queueNotification(false, 30);
+    await queueNotification(false, 7 * 60);
+    await runEmailFlushSweepJob();
+    expect(swept()).toEqual([]);
+
+    await queueNotification(false, 61);
+    await runEmailFlushSweepJob();
+    expect(swept()).toEqual([undefined]);
+  });
+
+  /**
    * The email is about what is waiting NOW: once the oldest row is due, the
    * one that arrived a minute ago goes with it — and the job it scheduled
    * finds nothing left, so there is no second email an hour later.
@@ -2075,7 +2120,7 @@ describe("email job", () => {
     /** The follow-up jobs a run queued for the member, as their delays in seconds. */
     const followUps = () =>
       queue.jobs
-        .filter((j) => j.queue === QUEUES.email && j.data.userId === alice.id)
+        .filter((j) => j.queue === QUEUES.emailFlush && j.data.userId === alice.id)
         .map((j) => j.options?.startAfterSeconds);
     const NOTHING = { queued: 0, mailed: 0, dropped: 0 };
 
