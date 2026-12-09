@@ -723,6 +723,26 @@ describe("push job", () => {
     expect(dead.webPruned).toBe(1);
   });
 
+  it("never sends to a stored endpoint off the push service list, and counts it as a failure", async () => {
+    const sub = browserSubscription();
+    await admin`
+      INSERT INTO push_subscriptions (user_id, endpoint, p256dh_key, auth_key)
+      VALUES (${alice.id}, 'http://10.0.0.1:9093/api/v2/alerts', ${sub.p256dh}, ${sub.auth})`;
+
+    const result = await runPushJob({
+      notificationId: await seedNotification(),
+      userId: alice.id,
+    });
+
+    expect(calls.filter((c) => c.url.includes("10.0.0.1"))).toHaveLength(0);
+    expect(result.webFailed).toBe(1);
+    expect(result.webSent).toBe(0);
+    // The same path as any dead subscription, so it is pruned in time.
+    const [row] = await admin<{ error_count: number }[]>`
+      SELECT error_count FROM push_subscriptions WHERE user_id = ${alice.id}`;
+    expect(Number(row!.error_count)).toBe(1);
+  });
+
   it("badges the Expo message with the real unread count and prunes dead installs", async () => {
     await admin`
       INSERT INTO expo_push_subscriptions (user_id, expo_token)

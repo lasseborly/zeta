@@ -166,6 +166,16 @@ function vapidDetails(): VapidDetails {
   };
 }
 
+function endpointHost(endpoint: string): string {
+  try {
+    const url = new URL(endpoint);
+    const credentials = url.username || url.password ? "(credentials)@" : "";
+    return url.host ? `${url.protocol}//${credentials}${url.host}` : `a ${url.protocol} endpoint`;
+  } catch {
+    return "an endpoint that is not a URL";
+  }
+}
+
 export interface PushResult {
   status: number;
   /** 404/410: the browser dropped the subscription for good. */
@@ -191,6 +201,10 @@ export async function sendWebPush(
   // Before the keys, so a row this refuses fails the same way every time and
   // is pruned like any dead subscription (jobs.ts), never sent to.
   if (!isWebPushEndpoint(subscription.endpoint)) {
+    // Scheme and host only: the rest of an endpoint is the device's push token. A
+    // real browser's host showing up here means the list needs it, and the
+    // row is pruned within a day or so otherwise.
+    console.warn(`[theta-push] not sending to ${endpointHost(subscription.endpoint)}: not a known web push service`);
     return { status: 0, gone: false, error: "endpoint is not a known web push service" };
   }
   const keys = subscriptionKeys(subscription);
