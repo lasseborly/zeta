@@ -4,7 +4,6 @@ import Constants from "expo-constants";
 import { Image } from "expo-image";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import * as Updates from "expo-updates";
 import { useFocusEffect, useLocalSearchParams, useNavigation, useScrollToTop } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
