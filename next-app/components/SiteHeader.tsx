@@ -27,7 +27,7 @@ import { Avatar } from "./ui/Avatar";
 import { OverlayScrollArea, PANEL_INSET } from "./ui/OverlayScrollArea";
 import { DropdownHeader } from "./ui/DropdownHeader";
 import { HEADER_ICON_NOT_READY_CLASS, headerAvatarButtonClass, headerAvatarRingClass, headerIconClass } from "./ui/headerIcon";
-import { ADMIN_PATH, BellIcon, BulbIcon, CROWN_GLYPH, INVITE_PATHS, MenuIcon, SearchIcon, MessagesIcon } from "./HeaderIcons";
+import { ADMIN_PATH, BellIcon, BulbIcon, FAQ_GLYPH, INVITE_PATHS, MenuIcon, SearchIcon, MessagesIcon } from "./HeaderIcons";
 import { useShownPathname } from "./NavigationPendingContext";
 import { NOT_READY_CLASS, READY_IN_CLASS, READY_TRANSITION_CLASS } from "./ui/notReady";
 import { NotificationFace } from "./NotificationFace";
@@ -800,8 +800,8 @@ export function SiteHeader() {
             </div>
 
             {/* FEEDBACK: the bulb beside the bell, on every page and at every
-                width. A menu of two: Greatest hits, the answers to what is
-                written most often, first, so they are seen before Tilføj
+                width. A menu of two: Ofte stillede spørgsmål, the answers to what is
+                written most often, first, so they are seen before Giv feedback
                 (the feedback dialog) writes the same once more. */}
             {feedbackAvailable && (
               <div className="relative native:hidden" ref={bulbRef}>
@@ -819,15 +819,14 @@ export function SiteHeader() {
                   <BulbIcon />
                 </button>
                 {bulbOpen && (
-                  <div id="feedbackmenu" className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl border border-border shadow-lg overflow-hidden z-50">
-                    <DropdownHeader title={tff.menu} />
+                  <div id="feedbackmenu" role="group" aria-label={tff.menu} className="absolute right-0 top-full mt-1 w-max max-w-[min(20rem,calc(100vw-6rem))] bg-surface rounded-xl border border-border shadow-lg overflow-hidden z-50">
                     <Link
                       href={FEEDBACK_FAQ_PATH}
                       onClick={() => setBulbOpen(false)}
                       aria-current={pathname === FEEDBACK_FAQ_PATH ? "page" : undefined}
                       className={MENU_ROW}
                     >
-                      <MenuRowIcon>{CROWN_GLYPH}</MenuRowIcon>
+                      <MenuRowIcon>{FAQ_GLYPH}</MenuRowIcon>
                       {tff.title}
                     </Link>
                     <button
