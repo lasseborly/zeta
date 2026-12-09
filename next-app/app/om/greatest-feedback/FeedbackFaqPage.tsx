@@ -1,8 +1,10 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { Notice, useNotice } from "@/components/Notice";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
+import { BackLink } from "@/components/BackLink";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Card } from "@/components/ui/Card";
@@ -16,6 +18,8 @@ import {
   type FeedbackFaq,
   type FeedbackFaqTopic,
 } from "@/lib/api/feedbackFaq";
+import { FEEDBACK_FAQ_PATH } from "@/lib/feedbackFaq";
+import { showNotice } from "@/lib/notice";
 import { retryUnlessRefused } from "@/lib/hooks/queryRetry";
 import { useTitle } from "@/lib/hooks/useTitle";
 import { useT } from "@/lib/i18n/client";
@@ -34,16 +38,13 @@ const BODY = "text-[15px] leading-relaxed text-foreground";
 
 /**
  * SPØRGSMÅL OG SVAR: Om Theta's questions box (`Faq`), filled from the server.
- * A site admin gets Redigér, which turns the box into a form of the same
- * list: topics and questions to rename, add and delete. Nothing is kept
- * until Gem ændringer, one for the whole list, awake once anything differs.
+ * A site admin gets Redigér, which opens the form on a page of its own
+ * (`FeedbackFaqEditPage`), as Native does.
  */
 export function FeedbackFaqPage() {
   const t = useT(m);
   useTitle(t.pageTitle);
   const query = useQuery({ queryKey: KEY, queryFn: getFeedbackFaq, retry: retryUnlessRefused });
-  const [editing, setEditing] = useState(false);
-  const [notice, setNotice] = useNotice();
 
   return (
     <div className="min-h-screen bg-ground">
@@ -56,31 +57,71 @@ export function FeedbackFaqPage() {
                 <p className={EYEBROW}>{t.menu}</p>
                 <h1 className={`break-words hyphens-auto ${H1}`}>{t.title}</h1>
               </div>
-              {query.data?.can.edit && !editing && (
-                <Button variant="secondary" onClick={() => setEditing(true)} className="shrink-0">
-                  {t.edit}
+              {query.data?.can.edit && (
+                <Button variant="secondary" asChild className="shrink-0">
+                  <Link href={EDIT_PATH}>{t.edit}</Link>
                 </Button>
               )}
             </div>
             <p className={`mt-3 ${BODY}`}>{t.intro}</p>
             <div className="mt-4">
-              {/* Only with nothing to show: a failed refetch keeps the list, and an open editor. */}
+              {/* Only with nothing to show: a failed refetch keeps the list. */}
               {query.isError && !query.data ? (
                 <LoadFailed onRetry={() => void query.refetch()} busy={query.isFetching} />
-              ) : editing && query.data ? (
-                <Editor
-                  topics={query.data.topics}
-                  onDone={() => {
-                    setEditing(false);
-                    setNotice(t.saved);
-                  }}
-                />
               ) : (
                 <Answers topics={query.data?.topics ?? []} />
               )}
             </div>
-            <Notice notice={notice} />
           </Card>
+        )}
+      </LoadGate>
+    </div>
+  );
+}
+
+const EDIT_PATH = `${FEEDBACK_FAQ_PATH}/rediger`;
+
+/**
+ * REDIGÉR, ITS OWN PAGE: a back link to the questions, then the form of the
+ * whole list: topics and questions to rename, add and delete. Nothing is kept
+ * until Gem ændringer, one for the whole list, awake once anything differs;
+ * saved, the form stays, with "Gemt". Anyone but a site
+ * admin is sent to the questions.
+ */
+export function FeedbackFaqEditPage() {
+  const t = useT(m);
+  const title = `${t.edit}: ${t.title}`;
+  useTitle(title);
+  const router = useRouter();
+  const query = useQuery({ queryKey: KEY, queryFn: getFeedbackFaq, retry: retryUnlessRefused });
+  const refused = query.data !== undefined && !query.data.can.edit;
+  useEffect(() => {
+    if (refused) router.replace(FEEDBACK_FAQ_PATH);
+  }, [refused, router]);
+
+  return (
+    <div className="min-h-screen bg-ground">
+      <LoadGate ready={!query.isPending} className={ABOUT_COLUMN_CLASS}>
+        {() => (
+          <>
+            <BackLink href={FEEDBACK_FAQ_PATH}>{t.title}</BackLink>
+            <Card className="mt-2 p-5 lg:p-6">
+              <div className="flex items-end gap-3">
+                <SectionIcon mark="faq" />
+                <h1 className={`min-w-0 flex-1 break-words hyphens-auto ${H1}`}>{title}</h1>
+              </div>
+              <div className="mt-4">
+                {query.isError && !query.data ? (
+                  <LoadFailed onRetry={() => void query.refetch()} busy={query.isFetching} />
+                ) : query.data?.can.edit ? (
+                  <Editor
+                    topics={query.data.topics}
+                    onDone={() => showNotice(t.saved)}
+                  />
+                ) : null}
+              </div>
+            </Card>
+          </>
         )}
       </LoadGate>
     </div>
@@ -142,6 +183,28 @@ const draftOf = (topics: FeedbackFaqTopic[]): DraftTopic[] =>
     questions: topic.questions.map((q) => ({ key: nextKey++, ...q })),
   }));
 
+/**
+ * The form once saved: each field still as it was sent takes its trimmed
+ * value, as the server keeps it, so Gem ændringer sleeps; a field typed in
+ * while the save was under way keeps what was typed.
+ */
+const settled = (all: DraftTopic[], sent: DraftTopic[]): DraftTopic[] => {
+  const was = new Map<string, string>();
+  for (const tp of sent) {
+    was.set(`${tp.key}`, tp.name);
+    for (const q of tp.questions) {
+      was.set(`${q.key}q`, q.question);
+      was.set(`${q.key}a`, q.answer);
+    }
+  }
+  const trim = (key: string, now: string) => (was.get(key) === now ? now.trim() : now);
+  return all.map((tp) => ({
+    ...tp,
+    name: trim(`${tp.key}`, tp.name),
+    questions: tp.questions.map((q) => ({ ...q, question: trim(`${q.key}q`, q.question), answer: trim(`${q.key}a`, q.answer) })),
+  }));
+};
+
 function Editor({
   topics,
   onDone,
@@ -180,11 +243,15 @@ function Editor({
       setError(t.fillAll);
       return;
     }
+    const sent = draft;
     setSaving(true);
     setError(null);
     try {
       const saved = await saveFeedbackFaq(body);
       queryClient.setQueryData<FeedbackFaq>(KEY, saved);
+      // Stay on the form, as saved: Gem ændringer sleeps until the next change.
+      setDraft((all) => settled(all, sent));
+      setSaving(false);
       onDone();
     } catch {
       setError(t.saveFailed);

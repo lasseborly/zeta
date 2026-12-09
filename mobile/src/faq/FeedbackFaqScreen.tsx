@@ -70,13 +70,12 @@ export function FeedbackFaqScreen() {
 
 /**
  * REDIGÉR, NATIVE: the form for Ofte stillede spørgsmål on a page of its own, pushed from
- * Redigér. Gem ændringer saves the whole list and goes back to the answers.
+ * Redigér. Gem ændringer saves the whole list and the form stays, with "Gemt".
  */
 export function FeedbackFaqEditScreen() {
   const t = useTheme();
   const api = useApi();
   const navigation = useNavigation();
-  const router = useRouter();
   const { dockSpace } = useShell();
   const tm = useT(m);
   const toast = useToast();
@@ -96,10 +95,7 @@ export function FeedbackFaqEditScreen() {
     <Editor
       topics={data.topics}
       dockSpace={dockSpace}
-      onDone={() => {
-        toast(tm.saved);
-        router.back();
-      }}
+      onDone={() => toast(tm.saved)}
     />
   );
 }
@@ -202,6 +198,28 @@ function RowNumber({ n }: { n: string }) {
   );
 }
 
+/**
+ * The form once saved: each field still as it was sent takes its trimmed
+ * value, as the server keeps it, so Gem ændringer sleeps; a field typed in
+ * while the save was under way keeps what was typed.
+ */
+const settled = (all: DraftTopic[], sent: DraftTopic[]): DraftTopic[] => {
+  const was = new Map<string, string>();
+  for (const tp of sent) {
+    was.set(`${tp.key}`, tp.name);
+    for (const q of tp.questions) {
+      was.set(`${q.key}q`, q.question);
+      was.set(`${q.key}a`, q.answer);
+    }
+  }
+  const trim = (key: string, now: string) => (was.get(key) === now ? now.trim() : now);
+  return all.map((tp) => ({
+    ...tp,
+    name: trim(`${tp.key}`, tp.name),
+    questions: tp.questions.map((q) => ({ ...q, question: trim(`${q.key}q`, q.question), answer: trim(`${q.key}a`, q.answer) })),
+  }));
+};
+
 function Editor({ topics, dockSpace, onDone }: { topics: FeedbackFaqTopic[]; dockSpace: number; onDone: () => void }) {
   const t = useTheme();
   const tm = useT(m);
@@ -227,11 +245,15 @@ function Editor({ topics, dockSpace, onDone }: { topics: FeedbackFaqTopic[]; doc
       setError(tm.fillAll);
       return;
     }
+    const sent = draft;
     setSaving(true);
     setError(null);
     try {
       const saved = (await api.saveFeedbackFaq(body)).data;
       qc.setQueryData<FeedbackFaq>(KEY, saved);
+      // Stay on the form, as saved: Gem ændringer sleeps until the next change.
+      setDraft((all) => settled(all, sent));
+      setSaving(false);
       onDone();
     } catch {
       setError(tm.saveFailed);
