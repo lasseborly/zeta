@@ -697,17 +697,26 @@ describe("SiteHeader user menu", () => {
     feedback.available = false;
   });
 
-  it("puts Giv feedback beside the bell at every width, as one bulb that opens the dialog", () => {
+  it("puts the feedback bulb beside the bell at every width: a menu of Greatest Hits, then Tilføj", () => {
     currentUser.value = ida;
     feedback.available = true;
     feedback.open.mockClear();
     render(<SiteHeader />);
 
-    const bulb = screen.getByRole("button", { name: "Giv feedback" });
+    const bulb = screen.getByRole("button", { name: "Feedback" });
     expect(bulb.className).not.toContain("hidden lg:");
-    expect(bulb).toHaveAttribute("title", "Giv feedback");
+    expect(bulb).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(bulb);
+    expect(bulb).toHaveAttribute("aria-expanded", "true");
+    const menu = document.getElementById("feedbackmenu")!;
+    expect(within(menu).getByRole("heading", { name: "Feedback" })).toBeTruthy();
+    const rows = menu.querySelectorAll("a, button");
+    expect(rows[0].getAttribute("href")).toBe("/om/greatest-feedback");
+    expect(rows[0].textContent).toBe("Greatest Hits");
+    expect(rows[1].textContent).toBe("Tilføj");
+    fireEvent.click(within(menu).getByRole("button", { name: "Tilføj" }));
     expect(feedback.open).toHaveBeenCalledTimes(1);
+    expect(document.getElementById("feedbackmenu")).toBeNull();
     feedback.available = false;
   });
 

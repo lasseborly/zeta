@@ -401,6 +401,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/events/{id}/signups",
       "/feed",
       "/feedback",
+      "/feedback-faq",
       "/flags/{id}/delete-post",
       "/flags/{id}/dismiss",
       "/flags/{id}/hide-post",

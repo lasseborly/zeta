@@ -109,6 +109,8 @@ export function nativeRouteFor(webPath: string): string | null {
   if (/^\/grupper\/?$/.test(path)) return withQuery("/udforsk");
   const profile = path.match(/^\/profil\/(\d+)\/?$/);
   if (profile) return withQuery(`/profil/${profile[1]}`);
+  // Greatest hits, from the bulb's drawer (OSO-1989); the rest of /om stays web.
+  if (/^\/om\/greatest-feedback\/?$/.test(path)) return "/om/greatest-feedback";
   // The newcomer's welcome screen (OSO-974).
   if (/^\/velkommen\/?$/.test(path)) return "/velkommen";
   // "Inviter til Theta" (/inviter, /inviter/nyt-link) is the web's alone since
@@ -323,7 +325,7 @@ export function hrefFor(webPath: string): string {
  */
 const GROUP_TABS = String.raw`om|begivenheder|medlemmer|medier|dokumenter(\/\d+)?|undergrupper|emojis|opslag\/\d+`;
 const ADMIN = String.raw`admin(\/(anmodninger|moderering|spam|medlemmer|invitationer|indstillinger|faner|gruppechat|undergrupper|statistik|massepost|bot))?`;
-const TAKE_OVER = String.raw`^\/(beskeder(\/(\d+|ny|anmodninger))?|feed(\/nyheder)?|notifikationer|indstillinger(\/(konto|notifikationer|privatliv|udseende|verificering))?|grupper|grupper\/mine|grupper\/opret|grupper\/(?!(mine|opret)(\/|$))[^/]+(\/(${GROUP_TABS}|${ADMIN}))?|opslag\/\d+|begivenheder(\/opret|\/\d+(\/diskussion|\/opslag\/\d+)?)?|profil(\/\d+)?|afgoerelser\/\d+|soeg|velkommen|anmeld|beskeder\/om\/\d+|invitationer\/samtale\/[^/]+|indstillinger\/notifikationer\/[^/]+)\/?$`;
+const TAKE_OVER = String.raw`^\/(beskeder(\/(\d+|ny|anmodninger))?|feed(\/nyheder)?|notifikationer|indstillinger(\/(konto|notifikationer|privatliv|udseende|verificering))?|grupper|grupper\/mine|grupper\/opret|grupper\/(?!(mine|opret)(\/|$))[^/]+(\/(${GROUP_TABS}|${ADMIN}))?|opslag\/\d+|begivenheder(\/opret|\/\d+(\/diskussion|\/opslag\/\d+)?)?|profil(\/\d+)?|afgoerelser\/\d+|soeg|velkommen|om\/greatest-feedback|anmeld|beskeder\/om\/\d+|invitationer\/samtale\/[^/]+|indstillinger\/notifikationer\/[^/]+)\/?$`;
 
 export function takeOverPattern(ownProfile?: string): RegExp {
   // And a page's MitID button: the app runs MitID itself (src/settings/mitid.ts).

@@ -1321,8 +1321,36 @@
     {
       "idx": 188,
       "version": "7",
-      "when": 1796742866246,
-      "tag": "0188_invite_message",
+      "when": 1796751516876,
+      "tag": "0188_conversations_gone",
+      "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1796751517876,
+      "tag": "0189_feedback_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1796796416566,
+      "tag": "0190_illegal_reports_in_operator_digest",
+      "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1796796476566,
+      "tag": "0191_daily_digest_opt_in",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1796796536566,
+      "tag": "0192_invite_message",
       "breakpoints": true
     }
   ]
