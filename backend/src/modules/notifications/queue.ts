@@ -275,7 +275,7 @@ export interface JobQueue {
   sendMany(
     queue: QueueName,
     items: Record<string, unknown>[],
-    options?: Pick<EnqueueOptions, "startAfterSeconds">,
+    options?: Pick<EnqueueOptions, "startAfterSeconds" | "pullEarlier">,
   ): Promise<void>;
 }
 
@@ -332,7 +332,7 @@ export class RecordingQueue implements JobQueue {
   async sendMany(
     queue: QueueName,
     items: Record<string, unknown>[],
-    options?: Pick<EnqueueOptions, "startAfterSeconds">,
+    options?: Pick<EnqueueOptions, "startAfterSeconds" | "pullEarlier">,
   ): Promise<void> {
     for (const data of items) this.jobs.push({ queue, data, options });
   }
@@ -360,7 +360,7 @@ export function jobQueue(): JobQueue {
 export function enqueueMany(
   queue: QueueName,
   items: Record<string, unknown>[],
-  options?: Pick<EnqueueOptions, "startAfterSeconds">,
+  options?: Pick<EnqueueOptions, "startAfterSeconds" | "pullEarlier">,
 ): Promise<void> {
   if (items.length === 0) return Promise.resolve();
   return current.sendMany(queue, items, options);

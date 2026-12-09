@@ -922,9 +922,11 @@ export async function runEmailFlushSweepJob(): Promise<{ members: number }> {
   const members = await notificationsRepo.withSystemData((ctx) =>
     notificationsRepo.overdueEmailMembersForJob(ctx, EMAIL_DELAY_MINUTES, EMAIL_FLUSH_SWEEP_HOURS),
   );
-  // Sorted for the same reason `scheduleEmailFlush` sorts.
+  // Sorted for the same reason `scheduleEmailFlush` sorts. A member with a
+  // later job waiting (a notification since the lost one) has it moved up:
+  // the lost row is due now, not when that one would have run.
   members.sort((a, b) => a - b);
-  await enqueueMany(QUEUES.emailFlush, members.map((userId) => ({ userId })));
+  await enqueueMany(QUEUES.emailFlush, members.map((userId) => ({ userId })), { pullEarlier: true });
   return { members: members.length };
 }
 

@@ -226,21 +226,46 @@ export class PgBossQueue implements JobQueue {
     options: EnqueueOptions = {},
   ): Promise<boolean> {
     const keyed = withSingletonKey(queue, data, options);
-    // pg-boss answers null for a send its singleton rules dropped.
-    if ((await this.#instance.send(queue, data, sendOptions(keyed))) != null) return true;
-    if (!options.pullEarlier || keyed.singletonKey == null) return false;
-    // Dropped for the job waiting under this key: start it no later than
-    // this one would have. If it has started meanwhile, it holds no slot any
-    // more, and the send goes through.
+    const key = keyed.singletonKey;
+    // pg-boss answers null for a send its singleton rules dropped. Dropped,
+    // a `pullEarlier` send moves the job waiting under its key up instead.
+    // That job can start between the two, freeing the slot, and another can
+    // take the slot before the next try: three rounds, then give up.
+    for (let round = 0; round < 3; round++) {
+      if ((await this.#instance.send(queue, data, sendOptions(keyed))) != null) return true;
+      if (!options.pullEarlier || key == null) return false;
+      if ((await this.#pullEarlier(queue, [key], options.startAfterSeconds ?? 0)).waiting.has(key)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Start the jobs waiting under `keys` no later than `seconds` from now, and
+   * say which keys have one waiting (moved or already early enough). Only the
+   * rows it moves are written; the WHERE is the `short` policy's partial
+   * unique index (`job_i1`), so it is an index lookup per key.
+   */
+  async #pullEarlier(
+    queue: QueueName,
+    keys: string[],
+    seconds: number,
+  ): Promise<{ waiting: Set<string> }> {
     const { rows } = await this.#instance.getDb().executeSql(
-      `UPDATE ${this.#schema}.job
-          SET start_after = LEAST(start_after, now() + make_interval(secs => $3))
-        WHERE name = $1 AND singleton_key = $2 AND state = 'created'
-       RETURNING id`,
-      [queue, keyed.singletonKey, options.startAfterSeconds ?? 0],
+      `WITH waiting AS (
+         SELECT id, singleton_key, start_after > now() + make_interval(secs => $3) AS late
+           FROM ${this.#schema}.job
+          WHERE name = $1 AND COALESCE(singleton_key, '') = ANY($2::text[])
+            AND state = 'created' AND policy = 'short'
+       ), moved AS (
+         UPDATE ${this.#schema}.job j
+            SET start_after = now() + make_interval(secs => $3)
+           FROM waiting w
+          WHERE j.id = w.id AND w.late AND j.name = $1 AND j.state = 'created'
+       )
+       SELECT singleton_key AS key FROM waiting`,
+      [queue, keys, seconds],
     );
-    if (rows.length > 0) return true;
-    return (await this.#instance.send(queue, data, sendOptions(keyed))) != null;
+    return { waiting: new Set((rows as { key: string }[]).map((r) => r.key)) };
   }
 
   /**
@@ -251,7 +276,7 @@ export class PgBossQueue implements JobQueue {
   async sendMany(
     queue: QueueName,
     items: Record<string, unknown>[],
-    options: Pick<EnqueueOptions, "startAfterSeconds"> = {},
+    options: Pick<EnqueueOptions, "startAfterSeconds" | "pullEarlier"> = {},
   ): Promise<void> {
     if (items.length === 0) return;
     await this.#instance.insert(
@@ -271,6 +296,12 @@ export class PgBossQueue implements JobQueue {
         retryBackoff: true,
       })),
     );
+    // The keys the INSERT skipped have a job waiting; start those no later.
+    // Racing a job that starts meanwhile is left to the caller's next round.
+    const keyOf = SINGLETON_KEYS[queue];
+    if (options.pullEarlier && keyOf) {
+      await this.#pullEarlier(queue, [...new Set(items.map(keyOf))], options.startAfterSeconds ?? 0);
+    }
   }
 }
 
@@ -318,9 +349,9 @@ export class PgBossQueue implements JobQueue {
  */
 const MAIL_POOL: PoolOptions = { concurrency: 1, idleMs: 1_000, timeoutMs: 5 * 60_000 };
 /**
- * THE NOTIFICATION MAIL RUNS TEN AT ONCE, eight on `theta.email-flush` and
- * two on the old `theta.email` while it drains, one per member at a time
- * within each. On 2026-12-08 the old queue, one job per notification and
+ * THE NOTIFICATION MAIL RUNS EIGHT AT ONCE per queue, one per member at a
+ * time within each. Sixteen while the old `theta.email` drains after the
+ * deploy (about an hour of per-notification jobs), then eight. On 2026-12-08 the old queue, one job per notification and
  * worked serially, fell half a day behind on runs that found nothing due.
  * `theta.email-flush` keeps one waiting job per member instead (service.ts
  * `scheduleEmailFlush`). A member with a job on both queues can have two runs
@@ -395,9 +426,9 @@ export const POOLS: Partial<Record<QueueName, PoolOptions>> = {
   [QUEUES.push]: { concurrency: 20, idleMs: 250, timeoutMs: 60_000 },
   [QUEUES.mail]: TRANSACTIONAL_MAIL_POOL,
   [QUEUES.emailFlush]: EMAIL_POOL,
-  // Draining what was queued before `emailFlush`. Two, so the two pools
-  // together stay at the ten the doc above budgets.
-  [QUEUES.email]: { ...EMAIL_POOL, concurrency: 2 },
+  // Draining what was queued before `emailFlush`: a deploy finds an hour of
+  // per-notification jobs coming due, which two would take hours to work.
+  [QUEUES.email]: EMAIL_POOL,
   // OSO-1442: one per member who read something, so a busy @alle's reads
   // would queue for half an hour on pg-boss's one-job-per-poll loop.
   [QUEUES.badgeSync]: { concurrency: 5, idleMs: 1_000, timeoutMs: 30_000 },

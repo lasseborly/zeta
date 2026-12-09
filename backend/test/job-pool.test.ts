@@ -209,6 +209,19 @@ describe("the email-flush queue", () => {
     expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 0 })).toBe(false);
     expect(await startsIn()).toBeGreaterThan(30);
   });
+
+  it("moves waiting jobs up from a sweep's one statement, and queues the rest", async () => {
+    const q = new PgBossQueue(boss, { schema });
+    await q.send(flush, { userId: 7 }, { startAfterSeconds: 3600 });
+    await q.sendMany(flush, [{ userId: 7 }, { userId: 8 }], { pullEarlier: true });
+    const rows = await admin.unsafe<{ key: string; s: number }[]>(
+      `SELECT singleton_key AS key, extract(epoch FROM start_after - now())::int AS s
+         FROM ${schema}.job WHERE name = $1 AND state = 'created' ORDER BY 1`,
+      [flush],
+    );
+    expect(rows.map((r) => r.key)).toEqual(["7", "8"]);
+    for (const r of rows) expect(Number(r.s)).toBeLessThanOrEqual(1);
+  });
 });
 
 describe("the push pool", () => {
