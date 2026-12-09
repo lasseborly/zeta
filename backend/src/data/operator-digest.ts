@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
 import type { DataContext } from "./context.ts";
+import type { IllegalContentCategory } from "./content-reports.ts";
 
 /**
- * THE OPERATOR'S MORNING MAIL (drizzle/0181): what it reads, and the stamp
+ * THE OPERATOR'S MORNING MAIL (drizzle/0181, 0190): what it reads, and the stamp
  * that keeps it from reading the same row twice. For the job only, under
  * `withSystemData()`: `feedbacks` is RLS-guarded and the job has no viewer.
  *
@@ -85,4 +86,33 @@ export async function takePendingVerificationRequestsForJob(
     reason: string;
   }[];
   return [...rows].map((r) => ({ userId: Number(r.user_id), name: r.name, email: r.email, reason: r.reason }));
+}
+
+export interface PendingIllegalReport {
+  subject: "post" | "comment" | "dm";
+  category: IllegalContentCategory;
+}
+
+/**
+ * Reports of illegal content since the last morning mail (OSO-1594,
+ * drizzle/0190): posts and comments from `content_reports`, a person's
+ * messages from `dm_reports` (only those with a `category`). What kind and the
+ * category, nothing else: the mail never carries the content, the reporter's
+ * words or a name. One the staff already closed is stamped and left out.
+ */
+export async function takePendingIllegalReportsForJob(ctx: DataContext): Promise<PendingIllegalReport[]> {
+  const rows = (await ctx.tx.execute(sql`
+    WITH content AS (
+      UPDATE content_reports SET operator_alerted_at = now()
+       WHERE operator_alerted_at IS NULL
+      RETURNING id, kind AS subject, category, status, created_at
+    ), dm AS (
+      UPDATE dm_reports SET operator_alerted_at = now()
+       WHERE operator_alerted_at IS NULL AND category IS NOT NULL
+      RETURNING id, 'dm' AS subject, category, status, created_at
+    )
+    SELECT subject, category FROM (SELECT * FROM content UNION ALL SELECT * FROM dm) t
+     WHERE t.status = 'pending'
+     ORDER BY t.created_at, t.id`)) as unknown as PendingIllegalReport[];
+  return rows.map((r) => ({ subject: r.subject, category: r.category }));
 }
