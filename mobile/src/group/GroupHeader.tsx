@@ -26,7 +26,7 @@ import { IconButton } from "../ui/IconButton";
 import { CoverBack } from "../ui/HeaderBack";
 import { KeepColours } from "../ui/KeepColours";
 import { SheetDivider, SheetRow, SheetRows, SheetTitle } from "../ui/SheetRow";
-import { DISPLAY, Text } from "../ui/Text";
+import { Text } from "../ui/Text";
 import { useLook } from "../settings/appearance";
 import { GroupNotificationsSheet } from "./GroupNotifications";
 import { useNotificationPrefs, useSettingsPush } from "../settings/hooks";
@@ -688,7 +688,8 @@ const styles = StyleSheet.create({
   // "+N" never draws under the buttons: it shrinks within this room, and what does not fit is cut.
   facesRoom: { flex: 1, minWidth: 0, overflow: "hidden" },
   iconRow: { flexDirection: "row", gap: 8 },
-  name: { fontSize: 24, ...DISPLAY },
+  // The web's group h1 (`font-bold text-2xl`): Inter, no longer Neureal (2026-12-08).
+  name: { fontSize: 24, lineHeight: 32, fontWeight: "700" },
   facepile: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", minHeight: 44 },
   face: { borderWidth: 2, borderRadius: 18 },
   faces: { flexDirection: "row" },
