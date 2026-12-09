@@ -109,7 +109,7 @@ object CallNotifications {
         NotificationManagerCompat.from(ctx).createNotificationChannels(listOf(calls, status))
     }
 
-    /** The app's own notification icon (expo-notifications' `notification_icon`), else the module's. */
+    /** The app's own notification icon, else the module's. */
     @SuppressLint("DiscouragedApi")
     fun smallIcon(ctx: Context): Int =
         ctx.resources.getIdentifier("notification_icon", "drawable", ctx.packageName).takeIf { it != 0 }

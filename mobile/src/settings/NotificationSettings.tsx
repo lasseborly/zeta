@@ -1,11 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import * as Notifications from "expo-notifications";
-import { Stack, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, AppState, Linking, View } from "react-native";
+import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 
-import { useAuthMaybe } from "../auth/AuthProvider";
 import { SwipeAction } from "../dm/ConversationListScreen";
 import { useApi } from "../dm/hooks";
 import { useTheme } from "../ui/theme";
@@ -59,14 +57,7 @@ export function NotificationSettingsScreen() {
   const push = useSettingsPush();
   const prefs = useNotificationPrefs();
   const update = useUpdatePrefs();
-  const permission = usePushPermission();
   const p = prefs.data;
-  const pushOff = permission !== null && !permission.granted;
-  const justGranted = !!permission?.justGranted;
-  useEffect(() => {
-    if (justGranted) AccessibilityInfo.announceForAccessibility(tm.pushJustOnFooter);
-  }, [justGranted, tm]);
-
   // In the prefs' one scope; a failure's re-read at the end puts the row back.
   const { mutate: removeOverride } = useMutation({
     ...prefsMutation,
@@ -81,19 +72,14 @@ export function NotificationSettingsScreen() {
     <ListScreen dockSpace={dockSpace}>
       <Stack.Screen options={{ title: ts.title }} />
       <SettingsTabs active="notifikationer" />
-      {permission && (
-        <Section title={tm.pushOnPhone} footer={pushOff ? tm.pushOffFooter : justGranted ? tm.pushJustOnFooter : tm.pushOnFooter}>
-          <ValueRow label={tm.pushNotifications} value={pushOff ? tm.off : tm.on} />
-          {/* iOS asks once; after a no, only the Settings app can change it. */}
-          {pushOff && permission.canAskAgain && <ButtonRow label={tm.turnOnPush} onPress={() => void Notifications.requestPermissionsAsync().then(permission.refresh)} />}
-          {pushOff && !permission.canAskAgain && <NavRow label={tm.openSettings} external onPress={() => void Linking.openSettings()} />}
-        </Section>
-      )}
+      <Section title={tm.pushOnPhone} footer={tm.pushOffFooter}>
+        <ValueRow label={tm.pushNotifications} value={tm.off} />
+      </Section>
       {!p ? (
         prefs.isError ? <Section footer={tm.loadFailed} /> : <Loader label={tm.loading} />
       ) : (
         <>
-          <Section title={tm.whatYouHear} footer={pushOff ? tm.pushInactive : undefined}>
+          <Section title={tm.whatYouHear} footer={tm.pushInactive}>
             {CATEGORIES.map((c) => (
               <NavRow key={c.id} label={tm.category(c.id)} value={categorySummary(p, c, tm)} onPress={() => push(`/indstillinger/kategori/${c.id}`)} />
             ))}
@@ -142,38 +128,6 @@ export function NotificationSettingsScreen() {
       )}
     </ListScreen>
   );
-}
-
-/**
- * This phone's push permission — read again whenever the screen comes back
- * into view, which is also the way back from the Settings app. When it turns
- * granted while this screen is up ("Slå push til", or the Settings app), the
- * device is registered: a refusal at sign-in left nothing registered.
- */
-function usePushPermission() {
-  // By ref: auth is a new object on every /me poll, and each would re-read on focus.
-  const authNow = useAuthMaybe();
-  const auth = useRef(authNow);
-  auth.current = authNow;
-  const [state, setState] = useState<{ granted: boolean; canAskAgain: boolean; justGranted?: boolean } | null>(null);
-  const wasGranted = useRef<boolean | null>(null);
-  const refresh = useCallback(() => {
-    Notifications.getPermissionsAsync()
-      .then((r) => {
-        // Just turned on: the footer points at the emails it may now repeat (OSO-925).
-        const justGranted = r.granted && wasGranted.current === false;
-        setState((s) => ({ granted: r.granted, canAskAgain: r.canAskAgain, justGranted: justGranted || (r.granted && s?.justGranted) }));
-        if (justGranted) auth.current?.registerPush();
-        wasGranted.current = r.granted;
-      })
-      .catch(() => setState(null));
-  }, []);
-  useFocusEffect(refresh);
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => s === "active" && refresh());
-    return () => sub.remove();
-  }, [refresh]);
-  return state && { ...state, refresh };
 }
 
 /** One category: its Push, E-mail and I appen, the web's help text under them. */

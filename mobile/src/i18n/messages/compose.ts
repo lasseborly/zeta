@@ -2,7 +2,7 @@ import type { PollIssue, PollResults } from "../../compose/poll";
 import type { UploadPhase } from "../../dm/transport";
 import { defineMessages, klCase } from "../core";
 
-// Day and month names come from the one place Theta writes them.
+// Day and month names come from the one place Zeta writes them.
 import fmt from "../../../../next-app/lib/i18n/messages/format";
 
 const pad = (n: number) => String(n).padStart(2, "0");

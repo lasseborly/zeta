@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -132,7 +131,6 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
       } catch {
         // `seen` stays undefined.
       }
-      Sentry.addBreadcrumb({ category: "mitid", message: fromSession ? "session link" : "link", data: seen });
       // Idura's error without a state belongs to the live flow — running, or Android's kept one after `dismiss`.
       const state = back.state ?? ("reason" in back ? rec?.state : undefined);
       if (rec?.outcome && (rec.outcomeState ?? rec.state) === state) return { outcome: rec.outcome, created: false, web: rec.web };
@@ -258,7 +256,6 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
           return err instanceof ApiError && err.status === 404 ? "unavailable" : apiFailed("start", err);
         }
         setRecord({ state, userId: meId!, startedAt: Date.now(), web, earlier });
-        Sentry.addBreadcrumb({ category: "mitid", message: "start", data: { earlier: earlier.length, prevAnswered } });
         begun = state;
         // Fixture mode (Maestro on a simulator) cannot finish a real MitID login:
         // it skips the browser and pretends Idura answered with a code.
@@ -294,7 +291,6 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
         let r = await flow();
         // The older attempt's link closed its tab (expo-web-browser's `onNewIntent`): once more, in a new tab.
         if (r === "again") {
-          Sentry.addBreadcrumb({ category: "mitid", message: "again" });
           r = await flow();
           if (r === "again") r = failed("stateMismatch");
         }
@@ -387,14 +383,5 @@ function apiFailed(step: string, err: unknown): Outcome {
 function failed(reason: string, detail?: string, err?: unknown, link?: ReturnType<typeof mitidLinkDetail>): Outcome {
   const f = mitidFailure(reason);
   if (!f) return "cancelled";
-  if (f.report) {
-    Sentry.withScope((scope) => {
-      scope.setTag("mitid.reason", reason);
-      scope.setFingerprint(["mitid", reason, Platform.OS]);
-      scope.setLevel("warning");
-      scope.setExtras({ detail, platform: Platform.OS, error: err instanceof Error ? err.stack ?? err.message : err, ...(link && { link }) });
-      Sentry.captureMessage(`[mitid] ${reason}`);
-    });
-  }
   return { failed: f.message };
 }

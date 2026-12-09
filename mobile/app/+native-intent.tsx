@@ -23,7 +23,7 @@ import { isShareLink, lookForShare } from "../src/share/incoming";
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }): string | null {
   // The link is in hand: forget it natively, or an update's reload would be
-  // handed it again as the launch link (src/shell/OtaUpdates.tsx, OSO-1683).
+  // handed it again as the launch link (the removed OTA-updates reload guard).
   // expo-linking calls the native function with `?.`: a binary without it keeps the link.
   try {
     Linking.clearInitialURL();

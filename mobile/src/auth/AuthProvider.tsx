@@ -1,4 +1,3 @@
-import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
@@ -6,7 +5,6 @@ import { AppState, Platform } from "react-native";
 import { forgetEverything, ME, readStored, writeStored } from "../cache";
 import ThetaCalls from "../../modules/theta-calls";
 import { forgetVoipSubscription } from "../experiments/calls/voip";
-import { forgetDmNotifications, getPushToken, pushCapabilities, pushProblem } from "../push";
 import { takeOldLoginLinks } from "../shell/routes";
 import { apiFetch, errorCode } from "./http";
 import { afterRead, readStoredSession } from "./storedSession";
@@ -120,44 +118,15 @@ type AuthApi = {
   retry: () => void;
   /** Read /me now, not at the next poll — after a write that moves a badge (mark read). */
   refreshMe: () => Promise<void>;
-  /** Register this device for push if it is not yet (after the phone's permission was granted). */
-  registerPush: () => void;
   /**
-   * The guard `registerPush` keeps (OSO-839), for a registration made elsewhere
-   * (calls' VoIP row): taken when it starts, it answers false once a logout has
-   * begun or the session was signed out since.
+   * The guard a server-bound registration keeps (calls' VoIP row): taken when
+   * it starts, it answers false once a logout has begun or the session was
+   * signed out since.
    */
   sessionGuard: () => () => boolean;
 };
 
 const TOKEN_KEY = "theta.session";
-const PUSH_KEY = "theta.push-subscription";
-/** How long a logout waits for a push registration still on its way (OSO-839). */
-const PUSH_SETTLE_MS = 5000;
-/** How long, past that, the old session is kept for a slow registration to take its row back. */
-const PUSH_LATE_MS = 60_000;
-const wait = <T,>(ms: number, value: T) => new Promise<T>((done) => setTimeout(() => done(value), ms));
-
-/**
- * This device's push registration (OSO-839): the Expo token it was made with,
- * the server's id for it, and whose it is. A build before OSO-839 stored the
- * id alone (`legacy`): this session's own (a sign-out deletes it), made again
- * once with its token.
- */
-type SavedPush = { id: string; deviceToken?: string; userId?: number; legacy?: true };
-async function savedPush(): Promise<SavedPush | null> {
-  const raw = await SecureStore.getItemAsync(PUSH_KEY).catch(() => null);
-  if (!raw) return null;
-  try {
-    const v = JSON.parse(raw) as Partial<SavedPush> | null;
-    if (v && typeof v === "object" && v.id !== undefined) return { id: String(v.id), deviceToken: v.deviceToken, userId: v.userId };
-  } catch {
-    // The old bare id.
-  }
-  return { id: raw, legacy: true };
-}
-/** What the stored registration said this build draws; a build that says more registers again (OSO-1028). */
-const PUSH_CAPABILITIES_KEY = "theta.push-capabilities";
 const ME_POLL_MS = 15_000;
 /** How long a launch on the kept `/me` waits for the real one before saying it is offline. */
 const CHECK_PATIENCE_MS = 8000;
@@ -209,22 +178,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // first request after the background often fails), two are a line gone.
   const meMisses = useRef(0);
 
-  // The session a push registration belongs to (OSO-839): every sign-out
-  // starts the next, so a registration answered after it stores nothing.
-  const pushSession = useRef(0);
-  // The registrations on their way, chained: each waits for the one before it,
-  // so a logout waiting for the last waits for them all.
-  const pushRun = useRef<Promise<void> | null>(null);
-  // A logged-out session (OSO-839): no registration starts from the logout on,
-  // not even in the render before the state says signed out; the next sign-in
-  // ends it.
+  // The session a registration belongs to: every sign-out starts the next, so
+  // a registration answered after it stores nothing.
+  const sessionCounter = useRef(0);
+  // A logged-out session: no registration starts from the logout on, not even
+  // in the render before the state says signed out; the next sign-in ends it.
   const loggingOut = useRef(false);
 
   const signOutLocally = useCallback(async (notice?: SignedOutNotice) => {
-    pushSession.current++;
+    sessionCounter.current++;
     const s = stateRef.current;
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
-    await SecureStore.deleteItemAsync(PUSH_KEY).catch(() => {});
     // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
     // the token that made it, best-effort and not waited for (a logout already took it, before the revoke).
     ThetaCalls?.setSession(null);
@@ -245,7 +209,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (state.status !== "signedOut") return;
     forgetEverything();
-    forgetDmNotifications();
   }, [state.status]);
 
   // The stored session could not be read on a locked phone (OSO-1657): how many
@@ -391,75 +354,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Re-arm only when the session changes, not on every /me answer.
   }, [state.status === "signedIn" ? state.token : null, refreshMe]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Push: register this device once per session, natively — and from
-  // Indstillinger → Notifikationer when the phone's permission was just granted.
-  // Once more after a store update whose build draws more (pushCapabilities):
-  // the session outlives the update, and the server only learns it here.
-  // And again when the phone's Expo token is not the one registered (OSO-839):
-  // a rotated token's row is deleted on the server (DeviceNotRegistered), and
-  // the phone stood without push.
-  const registerPush = useCallback(() => {
-    const s = stateRef.current;
-    if (s.status !== "signedIn" || loggingOut.current) return;
-    const token = s.token;
-    const userId = s.me.id;
-    const session = pushSession.current;
-    // The one before settles first (PUSH_LATE_MS at most): an old session's late
-    // answer DELETEs its row, and the server upserts by Expo token, so after
-    // this POST that row would be this session's, and push dead until the token
-    // rotates.
-    const prev = pushRun.current;
-    const run = (async () => {
-      if (prev) await Promise.race([prev, wait(PUSH_LATE_MS, null)]);
-      const capabilities = pushCapabilities();
-      const said = (await SecureStore.getItemAsync(PUSH_CAPABILITIES_KEY).catch(() => null)) ?? "";
-      const saved = await savedPush();
-      const known = !!saved && (saved.legacy || saved.userId === userId) && said === capabilities.join(",");
-      // Registered already: the token is only compared, without a prompt or a
-      // report. Also a build's before OSO-839, so the update prompts no one.
-      const deviceToken = await getPushToken({ quiet: known });
-      if (!deviceToken || pushSession.current !== session) return;
-      if (known && saved.deviceToken === deviceToken) return;
-      const register = (said: string[]) =>
-        apiFetch("/me/push-subscriptions", {
-          method: "POST",
-          token,
-          body: { kind: "expo", deviceToken, platform: Platform.OS, ...(said.length > 0 ? { capabilities: said } : {}) },
-          headers: { "Idempotency-Key": `push-${deviceToken.slice(-24)}-${Date.now()}` },
-        });
-      let registered = capabilities;
-      let res = await register(registered);
-      // A server from before OSO-1028 refuses the unknown field: register without
-      // it, once — a plain push beats none. Not stored as said, so the next
-      // launch tries again.
-      if ((res.status === 400 || res.status === 422) && registered.length > 0) {
-        registered = [];
-        res = await register(registered);
-      }
-      const id = (res.body as { data?: { id?: string | number } } | null)?.data?.id;
-      if (id === undefined) {
-        pushProblem("register", `registration not accepted (HTTP ${res.status})`, { status: res.status });
-        return;
-      }
-      // Signed out while it was on its way (OSO-839): stored, it would outlive
-      // the session and keep the next one from registering. Taken back with
-      // the old session, which a logout keeps until this has settled.
-      if (pushSession.current !== session) {
-        await apiFetch(`/me/push-subscriptions/${encodeURIComponent(String(id))}`, { method: "DELETE", token }).catch(() => {});
-        return;
-      }
-      await SecureStore.setItemAsync(PUSH_KEY, JSON.stringify({ id: String(id), deviceToken, userId })).catch(() => {});
-      await SecureStore.setItemAsync(PUSH_CAPABILITIES_KEY, registered.join(",")).catch(() => {});
-    })().catch(() => {});
-    pushRun.current = run;
-  }, []);
-  useEffect(() => {
-    registerPush();
-  }, [state.status === "signedIn" ? state.token : null, registerPush]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const sessionGuard = useCallback(() => {
-    const session = pushSession.current;
-    return () => !loggingOut.current && pushSession.current === session;
+    const session = sessionCounter.current;
+    return () => !loggingOut.current && sessionCounter.current === session;
   }, []);
 
   // A password, a code and a link end the same way: an AuthenticatedSession whose
@@ -564,20 +461,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const s = stateRef.current;
       if (s.status === "signedIn") {
         loggingOut.current = true;
-        // A registration still on its way (OSO-839) stores nothing from here
-        // on: it takes its own row back, with this session. So the session
-        // goes only once that has settled: a quick one is waited for; a slow
-        // one does not hold the logout up, and the session goes when it has
-        // answered (PUSH_LATE_MS at most), not before, or its DELETE is a 401.
-        pushSession.current++;
-        const pending = pushRun.current;
-        const late = !!pending && !(await Promise.race([pending.then(() => true), wait(PUSH_SETTLE_MS, false)]));
-        const pushId = (await savedPush())?.id;
-        if (pushId) await apiFetch(`/me/push-subscriptions/${encodeURIComponent(pushId)}`, { method: "DELETE", token: s.token });
+        sessionCounter.current++;
         await forgetVoipSubscription(s.token, { wait: true });
         const revoke = () => apiFetch("/sessions/current", { method: "DELETE", token: s.token });
-        if (late) void Promise.race([pending, wait(PUSH_LATE_MS, null)]).then(revoke);
-        else await revoke();
+        await revoke();
       }
       await signOutLocally(notice);
     },
@@ -592,14 +479,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // push subscriptions went with it on the server, so there is nothing to
   // revoke — only the local copies to forget.
   const accountDeleted = useCallback(() => {
-    Notifications.setBadgeCountAsync(0).catch(() => {});
     noSavedLoginsSheet();
     signOutLocally("accountDeleted");
   }, [signOutLocally]);
 
   const api = useMemo(
-    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, registerPush, sessionGuard }),
-    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, registerPush, sessionGuard],
+    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, sessionGuard }),
+    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, sessionGuard],
   );
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }

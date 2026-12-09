@@ -1,6 +1,5 @@
 import * as Application from "expo-application";
 import Constants from "expo-constants";
-import * as Updates from "expo-updates";
 import { Platform } from "react-native";
 
 /**
@@ -34,31 +33,29 @@ export function staysInApp(url: string): boolean {
 }
 
 /** Appended to the WebView's user agent; the web app can sniff it (step 2 of the plan). */
-export const USER_AGENT_SUFFIX = "ThetaApp/1";
+export const USER_AGENT_SUFFIX = "ZetaApp/1";
 
 /**
  * What Giv feedback's unticked "Send teknisk info med" box offers to send
  * (OSO-794, app/feedback.tsx) — never in the user agent, so nothing leaves
  * the phone without the tick. The native version and build number, not
- * app.json's `version` (EAS bumps only the build), and the EAS Update it runs.
+ * app.json's `version` (the store bumps only the build).
  */
 const os = Platform.OS === "ios" ? "iOS" : Platform.OS === "android" ? "Android API" : Platform.OS;
 export const APP_CLIENT_INFO = [
   `${os} ${Platform.Version}`,
   `app ${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`,
-  Updates.updateId?.slice(0, 8),
 ].filter(Boolean).join(" · ");
 
 /**
- * The build and the EAS Update it runs, for the "App" row of /om's version
- * card: `bridge.ts` puts it on `<html data-native-app>`, where the page reads
- * it. It stays in the WebView; unlike the user agent, it is never sent to the
- * server.
+ * The build, for the "App" row of /om's version card: `bridge.ts` puts it on
+ * `<html data-native-app>`, where the page reads it. It stays in the WebView;
+ * unlike the user agent, it is never sent to the server.
  */
 export const APP_VERSION = {
   version: `${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`,
-  update: Updates.updateId?.slice(0, 8) ?? null,
-  builtAt: Updates.createdAt?.toISOString() ?? null,
+  update: null,
+  builtAt: null,
 };
 
 /**

@@ -13,7 +13,7 @@ export type SharedFile = { uri: string; name: string; type: string };
  * The phone's share menu hands them to expo-sharing (its iPhone share
  * extension, Android's SEND intents; plugins/withShareInto.js), which opens
  * the app at `theta://expo-sharing`. `useIncomingShares`, in the shell, takes
- * them once somebody is signed in and opens "Del i Theta" (app/del.tsx) with
+ * them once somebody is signed in and opens "Del i Zeta" (app/del.tsx) with
  * them. There the member picks a conversation or a group, and the files go to
  * that one's composer: `sendTo` names it, and the composer takes them with
  * `useSharedFor` — the thread's (`dm:{id}`) or the post composer that choice
@@ -26,7 +26,7 @@ export type SharedFile = { uri: string; name: string; type: string };
  * reading.
  */
 type State = {
-  /** Shared, and no place chosen yet: what "Del i Theta" shows. */
+  /** Shared, and no place chosen yet: what "Del i Zeta" shows. */
   waiting: SharedFile[];
   /** A place was chosen: its composer takes them. */
   bound: { target: string; files: SharedFile[] } | null;
@@ -63,7 +63,7 @@ export function sendTo(target: string) {
 /** How long a chosen composer has to come up and take its files. */
 const UNTAKEN_MS = 20_000;
 
-/** "Del i Theta" was closed without a choice. */
+/** "Del i Zeta" was closed without a choice. */
 export function dropWaiting() {
   if (state.waiting.length) set({ ...state, waiting: [] });
 }
@@ -73,7 +73,7 @@ export function dropWaiting() {
  * with them waiting, or when they are sent to it while it is up (the thread
  * the member was already in). Only while its screen is `focused`: the same
  * conversation may be open further down a stack, out of sight, and under
- * "Del i Theta" nothing is focused until that page has gone.
+ * "Del i Zeta" nothing is focused until that page has gone.
  */
 export function useSharedFor(target: string | undefined, take: (files: SharedFile[]) => void, focused = true) {
   const bound = useSyncExternalStore(subscribe, () => state.bound);
@@ -173,12 +173,12 @@ let looking = false;
 let again = false;
 let pageOpen = false;
 
-/** "Del i Theta" is on screen (app/del.tsx): a new share replaces its files, and does not push a second page. */
+/** "Del i Zeta" is on screen (app/del.tsx): a new share replaces its files, and does not push a second page. */
 export function sharePageOpen(open: boolean) {
   pageOpen = open;
 }
 
-/** Look for a share; open "Del i Theta" if there is one. */
+/** Look for a share; open "Del i Zeta" if there is one. */
 export async function lookForShare() {
   if (!ready) return;
   if (looking) {

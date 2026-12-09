@@ -39,10 +39,14 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+!android/app/build.gradle
+!android/.gitignore
 
-# Service-account keys (Firebase/Google Cloud). Secrets: they live in EAS, never here.
+# Service-account keys (Google Cloud and the like). Secrets: never here.
 *firebase-adminsdk*.json
 *service-account*.json
 
 # App Store screenshots (scripts/fetch-store-screenshots.sh)
 store-screenshots/
+mobile/modules/*/android/build/
+mobile/keystore/

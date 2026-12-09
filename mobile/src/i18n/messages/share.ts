@@ -1,9 +1,9 @@
 import { defineMessages, klCase } from "../core";
 
-/** "Del i Theta" (OSO-1585, src/share): pictures and videos shared to Theta from another app. */
+/** "Del i Zeta" (OSO-1585, src/share): pictures and videos shared to Zeta from another app. */
 export default defineMessages({
   da: {
-    title: "Del i Theta",
+    title: "Del i Zeta",
     /** Under the shared pictures: what the page asks. */
     where: "Hvor vil du dele?",
     conversations: "Samtaler",
@@ -20,7 +20,7 @@ export default defineMessages({
     toGroup: (name: string) => `Lav et opslag i ${name}`,
   },
   en: {
-    title: "Share in Theta",
+    title: "Share in Zeta",
     where: "Where do you want to share?",
     conversations: "Conversations",
     groups: "Groups",
@@ -34,7 +34,7 @@ export default defineMessages({
     toGroup: (name) => `Write a post in ${name}`,
   },
   kl: {
-    title: "Theta-mi siammaruk",
+    title: "Zeta-mi siammaruk",
     where: "Sumi siammarniarpiuk?",
     conversations: "Oqaloqatigiinnerit",
     groups: "Eqimattat",

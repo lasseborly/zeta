@@ -35,7 +35,7 @@ const RESEND_COOLDOWN_MS = 60_000;
 
 const mark = require("../../assets/splash-icon.png");
 const markDark = require("../../assets/splash-icon-dark.png");
-/** "Theta" in Neureal with the brand gradient, as the web's login sets it — an image, the font is not ours to embed. */
+/** The wordmark image (Inter gradient, scripts/generate-wordmark.py) — an image, not a font import. */
 const wordmark = require("../../assets/wordmark.png");
 
 /**
@@ -683,7 +683,7 @@ export function LoginScreen() {
         <View style={styles.top}>
           <View style={styles.brandRow}>
             <Image source={dark ? markDark : mark} style={styles.mark} contentFit="contain" accessibilityIgnoresInvertColors />
-            <Text style={[DISPLAY, styles.brandName, { color: t.text }]}>Theta</Text>
+            <Text style={[DISPLAY, styles.brandName, { color: t.text }]}>Zeta</Text>
           </View>
           <Text accessibilityRole="header" style={[DISPLAY, styles.headline, { color: t.accent }]}>
             {tr.pitchHeadline}
@@ -745,7 +745,7 @@ export function LoginScreen() {
         onBack={back}
         step={card ?? undefined}
         depth={card ? STEP_DEPTH[card] : 0}
-        head={<Image accessibilityIgnoresInvertColors source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Theta" accessibilityRole="image" />}
+        head={<Image accessibilityIgnoresInvertColors source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Zeta" accessibilityRole="image" />}
       >
         {content}
       </AuthSheet>
@@ -782,7 +782,7 @@ export function OfflineScreen() {
   const tc = useT(common);
   return (
     <View style={[styles.offline, { backgroundColor: c.page }]}>
-      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Zeta" />
       <Text style={[styles.title, { color: c.text, marginBottom: 0 }]}>{t.noConnection}</Text>
       <Text style={{ color: c.subtle, textAlign: "center", fontSize: 14 }}>{t.serverUnreachable}</Text>
       <GradientButton label={tc.tryAgain} onPress={retry} style={{ alignSelf: "stretch", marginTop: 20 }} />
@@ -814,7 +814,7 @@ export function LanguageScreen({ other, onChoose }: { other: Locale; onChoose: (
       style={{ backgroundColor: c.page }}
       contentContainerStyle={[styles.languagePage, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
     >
-      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Zeta" />
       <Text accessibilityRole="header" accessibilityLanguage={other} style={[styles.title, { color: c.text, marginBottom: 8, textAlign: "center" }]}>
         {theirs.languageHeading}
       </Text>

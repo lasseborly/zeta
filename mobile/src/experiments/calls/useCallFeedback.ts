@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 
@@ -57,7 +56,7 @@ export function useCallFeedback() {
       setPending(null);
       api.callFeedback(callId, body).then(
         () => toast(t.feedbackThanks),
-        () => Sentry.captureMessage("[calls] feedback post failed", "info"),
+        () => {},
       );
     },
     [pending, api, toast, t],

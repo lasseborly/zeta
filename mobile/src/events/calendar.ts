@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react-native";
 import { requireOptionalNativeModule } from "expo";
 import { File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
@@ -55,8 +54,8 @@ export async function addEventToCalendar(e: EventDoc, locale: Locale) {
         return;
       }
       // Access refused (iOS 16): the share sheet, as before.
-    } catch (err) {
-      Sentry.captureMessage(`[calendar] new-event sheet failed: ${err instanceof Error ? err.message : String(err)}`, "warning");
+    } catch {
+      // The reader said no, or the sheet could not open; nothing to do about it.
     }
   }
   if (Platform.OS === "android") {

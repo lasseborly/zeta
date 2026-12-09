@@ -35,30 +35,8 @@ data class RingPayload(
                 expiresAt = Iso.parse(o.getString("expires_at")) ?: throw IllegalArgumentException("expires_at"),
             )
         }
-
-        /** The rules in order: garbage, no session, stale, this phone busy, else ring. */
-        fun decide(body: String, now: Long, hasSession: Boolean, blocksRing: Boolean): RingDecision {
-            val p = try { from(JSONObject(body)) } catch (_: Exception) { null }
-            if (p == null || p.type != "call_ring") return RingDecision.Ignore(IgnoreReason.GARBAGE)
-            if (!hasSession) return RingDecision.Ignore(IgnoreReason.NO_SESSION)
-            if (p.expiresAt <= now) return RingDecision.Ignore(IgnoreReason.STALE)
-            if (blocksRing) return RingDecision.Ignore(IgnoreReason.BUSY)
-            return RingDecision.Ring(p)
-        }
-
-        /** `call_id` of a `call_cancel` push, else null. */
-        fun cancelId(body: String): Long? = try {
-            val o = JSONObject(body)
-            if (o.str("type") == "call_cancel") o.longOrNull("call_id") else null
-        } catch (_: Exception) {
-            null
-        }
     }
 }
 
-enum class IgnoreReason { GARBAGE, NO_SESSION, STALE, BUSY }
-
-sealed interface RingDecision {
-    data class Ring(val p: RingPayload) : RingDecision
-    data class Ignore(val why: IgnoreReason) : RingDecision
-}
+/** How long a ring may still show: until it expires, never below 0. (CallPush.kt, removed with push.) */
+fun ringTimeoutMs(expiresAt: Long, now: Long): Long = maxOf(0L, expiresAt - now)

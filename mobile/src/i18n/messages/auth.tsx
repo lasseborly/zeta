@@ -11,19 +11,19 @@ export default defineMessages({
     signingIn: "Logger ind...",
     signIn: "Log ind",
     privacyPolicy: "Privatlivspolitik",
-    // THE FRONT DOOR (Figma "Theta — Opslagskort", App, 2026-11-27): the
+    // THE FRONT DOOR (Figma "Zeta — Opslagskort", App, 2026-11-27): the
     // welcome screen, its pitch (the web's, src next-app auth.tsx) and the cards.
     pitchHeadline: "Et demokratisk ejet,\nnon-profit alternativ til eksisterende sociale medier",
     pitchOwned:
-      "Theta bygges af kooperativet Os & Data. Det hostes hos DTU Computerome i Danmark, finansieres af danske fonde og ejes demokratisk af danske civilsamfundsorganisationer.",
+      "Zeta bygges af kooperativet Os & Data. Det hostes hos DTU Computerome i Danmark, finansieres af danske fonde og ejes demokratisk af danske civilsamfundsorganisationer.",
     pitchFeatures:
-      "På Theta kan vi lave grupper og begivenheder og skrive sammen, ligesom på Facebook, Messenger, WhatsApp eller Signal.",
+      "På Zeta kan vi lave grupper og begivenheder og skrive sammen, ligesom på Facebook, Messenger, WhatsApp eller Signal.",
     pitchFeedback:
-      "Vi er stadig i gang med at udvikle Theta og vil sætte pris på, at du fortæller os hvad der virker og ikke virker.",
+      "Vi er stadig i gang med at udvikle Zeta og vil sætte pris på, at du fortæller os hvad der virker og ikke virker.",
     /** The slider's place, for a screen reader: "1 af 3". */
     pitchPoint: (n: number, of: number) => `${n} af ${of}`,
     createAccount: "Opret konto",
-    signInHeading: "Log ind på Theta",
+    signInHeading: "Log ind på Zeta",
     sendCode: "Få tilsendt engangskode",
     askCodeIntro: "Angiv din email, så sender vi en kode du kan bruge til at logge ind med.",
     continueLabel: "Fortsæt",
@@ -57,7 +57,7 @@ export default defineMessages({
     sending: "Sender...",
     checkEmail: "Tjek din mail",
     invitationHeld: "Du har fået en invitation. Log ind, så åbner den bagefter.",
-    invitationNewcomer: "Ny på Theta? Opret din konto via invitationen",
+    invitationNewcomer: "Ny på Zeta? Opret din konto via invitationen",
     // A signed-out link to a group, a document, a post or an event (OSO-1257); a public one reads in the browser.
     publicLinkHeld: (kind: "group" | "document" | "post" | "event") =>
       ({
@@ -77,7 +77,7 @@ export default defineMessages({
     signupCodeHelp: "Problemer med koden?",
     writeTo: (address: string) => `Skriv til ${address}`,
     noConnection: "Ingen forbindelse",
-    serverUnreachable: "Theta kunne ikke nå serveren. Tjek dit netværk.",
+    serverUnreachable: "Zeta kunne ikke nå serveren. Tjek dit netværk.",
     offlineShowingKept: "Ingen forbindelse — viser det sidst hentede",
     notSavedTitle: "Ikke gemt på telefonen",
     notSavedText: "Du er offline, og det her har appen ikke hentet før. Det kommer frem, når du er online igen.",
@@ -112,12 +112,12 @@ export default defineMessages({
     privacyPolicy: "Privacy policy",
     pitchHeadline: "A democratically owned,\nnon-profit alternative to today's social media",
     pitchOwned:
-      "Theta is built by the cooperative Os & Data. It's hosted at DTU Computerome in Denmark, funded by Danish foundations and democratically owned by Danish civil society organisations.",
-    pitchFeatures: "On Theta we can create groups and events and message each other, just like on Facebook, Messenger, WhatsApp or Signal.",
-    pitchFeedback: "We're still building Theta and would love you to tell us what works and what doesn't.",
+      "Zeta is built by the cooperative Os & Data. It's hosted at DTU Computerome in Denmark, funded by Danish foundations and democratically owned by Danish civil society organisations.",
+    pitchFeatures: "On Zeta we can create groups and events and message each other, just like on Facebook, Messenger, WhatsApp or Signal.",
+    pitchFeedback: "We're still building Zeta and would love you to tell us what works and what doesn't.",
     pitchPoint: (n, of) => `${n} of ${of}`,
     createAccount: "Create account",
-    signInHeading: "Sign in to Theta",
+    signInHeading: "Sign in to Zeta",
     sendCode: "Email me a one-time code",
     askCodeIntro: "Enter your email and we'll send you a code you can sign in with.",
     continueLabel: "Continue",
@@ -143,7 +143,7 @@ export default defineMessages({
     sending: "Sending…",
     checkEmail: "Check your email",
     invitationHeld: "You have an invitation. Log in, and it opens afterwards.",
-    invitationNewcomer: "New to Theta? Create your account through the invitation",
+    invitationNewcomer: "New to Zeta? Create your account through the invitation",
     publicLinkHeld: (kind) =>
       ({
         group: "You opened a link to a group. Log in, and it opens afterwards.",
@@ -160,7 +160,7 @@ export default defineMessages({
     signupCodeHelp: "Trouble with the code?",
     writeTo: (address) => `Write to ${address}`,
     noConnection: "No connection",
-    serverUnreachable: "Theta couldn't reach the server. Check your network.",
+    serverUnreachable: "Zeta couldn't reach the server. Check your network.",
     offlineShowingKept: "No connection — showing what was last loaded",
     notSavedTitle: "Not saved on this phone",
     notSavedText: "You're offline, and the app hasn't loaded this before. It will appear when you're back online.",
@@ -194,7 +194,7 @@ export default defineMessages({
     sending: "Nassiunneqarpoq...",
     checkEmail: "E-mailit takujuk",
     invitationHeld: "Qaaqqusaavutit. Iserit, taava kingorna ammassaaq.",
-    invitationNewcomer: "Theta-mi nutaajuvit? Qaaqqusissut atorlugu kontomik pilersitsigit",
+    invitationNewcomer: "Zeta-mi nutaajuvit? Qaaqqusissut atorlugu kontomik pilersitsigit",
     publicLinkHeld: (kind) =>
       ({
         group: "Eqimattamut linki ammarpat. Iseruit ammassaaq.",
@@ -213,13 +213,13 @@ export default defineMessages({
     writeTo: (address) => `${address}-mut allagit`,
     privacyPolicy: "Namminermut paasissutissat pillugit politikki",
     pitchHeadline: "Tamat pigisaat, inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut",
-    pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-mi Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat.",
+    pitchOwned: "Zeta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-mi Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat.",
     pitchFeatures:
-      "Theta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
-    pitchFeedback: "Theta suli ineriartortipparput qujanassaqaarlu oqaluttuarisinnaasuugukkit suut iluatsinnersut suullu iluatsissimannginnersut.",
+      "Zeta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
+    pitchFeedback: "Zeta suli ineriartortipparput qujanassaqaarlu oqaluttuarisinnaasuugukkit suut iluatsinnersut suullu iluatsissimannginnersut.",
     pitchPoint: (n, of) => `${n} / ${of}`,
     createAccount: "Kontomik pilersitsigit",
-    signInHeading: "Theta-mut iserit",
+    signInHeading: "Zeta-mut iserit",
     sendCode: "Kodimik ataasiartakkamik nassitigit",
     askCodeIntro: "E-mailit allaguk, taava kodimik isernermut atorsinnaasannik nassitsissaagut.",
     continueLabel: "Nangiguk",
@@ -243,7 +243,7 @@ export default defineMessages({
     resetSent: "Konto paasissutissamik imalik pigineqarpat isissutissat nutarterniarlugu ilitsersuummik e-mailikkut nassiussivugut.",
     goToLogin: "Iserfissamukarit",
     noConnection: "Attaveqanngilaq",
-    serverUnreachable: "Theta serverimut attaveqarsinnaanngilaq. Internettimut attaveqarnerit misissoruk.",
+    serverUnreachable: "Zeta serverimut attaveqarsinnaanngilaq. Internettimut attaveqarnerit misissoruk.",
     // Only the first half of the Danish ("no connection"), until a reviewer words "showing what was last loaded".
     // OSO-1068, from the glossary's words (docs/i18n/glossary-kl.md), not yet read by the reviewer.
     offlineShowingKept: "Attaveqanngilaq — toqqorneqarsimasut takutinneqarput",

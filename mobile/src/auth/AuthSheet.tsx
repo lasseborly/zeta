@@ -29,7 +29,7 @@ import { useTheme } from "../ui/theme";
  *
  * ON ANDROID IT IS A PAGE, NOT A CARD (the designer's call, 2026-11-27): the
  * whole screen, in from the right and out to the right, as Android's own
- * screens move. No × and no "Theta": only a way back on every step, which
+ * screens move. No × and no "Zeta": only a way back on every step, which
  * closes it from the first. A step further in comes from the right, a step
  * back from the left (`depth`).
  */
@@ -40,7 +40,7 @@ const PAGE = Platform.OS === "android";
 const MOVE_MS = 280;
 /** The gap left above the card, under the status bar: the welcome screen shows through it, dimmed. */
 const TOP_GAP = 12;
-/** From the card's top to its head row (‹, ×, the small "Theta"). */
+/** From the card's top to its head row (‹, ×, the small "Zeta"). */
 const HEAD_TOP = 24;
 
 export function AuthSheet({
@@ -56,7 +56,7 @@ export function AuthSheet({
   onClose: () => void;
   /** The card's step back (Get code → Login): the round ‹ on its left, and Android's Back. */
   onBack?: () => void;
-  /** The head's left side when there is no way back: the small "Theta". */
+  /** The head's left side when there is no way back: the small "Zeta". */
   head?: ReactNode;
   /** Which step it shows: a new one slides in on Android. */
   step?: string;
@@ -146,7 +146,7 @@ export function AuthSheet({
       overScrollMode="never"
       showsVerticalScrollIndicator={false}
     >
-      {/* The head's row in the content: room under ‹ and ×, and the small "Theta" (the card's), which scrolls away. */}
+      {/* The head's row in the content: room under ‹ and ×, and the small "Zeta" (the card's), which scrolls away. */}
       <View style={styles.headRoom}>{shownBack || PAGE ? null : shownHead}</View>
       {kept.current.children}
     </FormScroll>

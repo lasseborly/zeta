@@ -17,8 +17,8 @@ import { KeyboardController, useKeyboardHandler as useLibraryHandler } from "rea
  *
  * metro.config.js hands this to the library's useChatKeyboard in place of its
  * own hooks import. Not a pnpm patch: a patched package changes the native
- * fingerprint, which would cut every phone off from EAS Updates until new
- * store builds are out. A Move that does change the height still goes
+ * fingerprint, which would cut every installed phone from the same JS until
+ * new store builds are out. A Move that does change the height still goes
  * through, as upstream; a real one at an unchanged height has nothing new to
  * scroll to.
  */

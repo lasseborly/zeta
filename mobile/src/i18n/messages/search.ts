@@ -3,14 +3,14 @@ import { defineMessages, klCase } from "../core";
 /**
  * The search screen (src/search) and the magnifier at the top of the feed that
  * opens it — the web's `/soeg` and `SearchResultRow`. `pill`/`pillHint` are
- * named for OSO-973's first design (a "Søg i Theta" pill); they now label the
+ * named for OSO-973's first design (a "Søg i Zeta" pill); they now label the
  * magnifier and fill the search field, and keep their ids so the Greenlandic
  * review's records still match.
  */
 export default defineMessages({
   da: {
     title: "Søg",
-    pill: "Søg i Theta",
+    pill: "Søg i Zeta",
     pillHint: "Åbner søgningen",
     recent: "Seneste søgninger",
     removeRecent: (term: string) => `Fjern “${term}” fra seneste søgninger`,
@@ -39,7 +39,7 @@ export default defineMessages({
   },
   en: {
     title: "Search",
-    pill: "Search Theta",
+    pill: "Search Zeta",
     pillHint: "Opens search",
     recent: "Recent searches",
     removeRecent: (term) => `Remove “${term}” from recent searches`,
@@ -67,7 +67,7 @@ export default defineMessages({
   },
   kl: {
     title: "Ujaasigit",
-    pill: "Theta-mi ujaasigit",
+    pill: "Zeta-mi ujaasigit",
     pillHint: "Ujaasineq ammarpaa",
     recent: "Ujaasinerit kingulliit",
     removeRecent: (term) => `“${term}” kingullermik ujaasinernit peeruk`,

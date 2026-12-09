@@ -32,7 +32,7 @@ export function useCurrentCall(): CallStateEvent | null {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-/** A call ringing or live on this phone: no update reload under it (src/shell/OtaUpdates.tsx, OSO-1683). */
+/** A call ringing or live on this phone: no update reload under it (the removed OTA-updates reload guard). */
 export function inCall(): boolean {
   return current !== null;
 }

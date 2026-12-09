@@ -2,10 +2,10 @@
 package dk.theta.calls.core
 
 /**
- * One call's event log: what happened and when, as codes only, for `POST /calls/{id}/stats` (`log`) and Sentry.
+ * One call's event log: what happened and when, as codes only, for `POST /calls/{id}/stats` (`log`).
  * Never a name, a user id, message text, a token, a URL's query or an IP address: [code] and [scrub] make sure of
- * the last ones. The newest [MAX] entries are kept. [listener] hears each entry as it is added (the glue makes it a
- * Sentry breadcrumb). [clock] is epoch ms; `t` counts from the log's making, never below 0.
+ * the last ones. The newest [MAX] entries are kept. [listener] hears each entry as it is added.
+ * [clock] is epoch ms; `t` counts from the log's making, never below 0.
  */
 class CallLog(private val clock: () -> Long) {
     data class Entry(val t: Long, val ev: String, val d: String?) {
