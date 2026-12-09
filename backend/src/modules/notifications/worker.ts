@@ -404,6 +404,9 @@ export interface StartOptions {
   only?: QueueName;
 }
 
+/** pg pool options pg-boss passes through; see the note in pgBossOptions. */
+const PG_BOSS_POOL = { connectionTimeoutMillis: 10_000, keepAlive: true };
+
 /**
  * The pg-boss constructor options this service runs with — exported so that a
  * test can stand up a SECOND instance identical to the real one rather than a
@@ -444,6 +447,17 @@ export function pgBossOptions(
      */
     schedule: options.schedule ?? work,
     max: 4,
+    /**
+     * pg's default is to wait for a connection forever. During a switchover
+     * the rw Service can point at an instance that is gone, and a connect
+     * then hangs for the kernel's SYN timeout (minutes): the boot, or its
+     * retry (boot-retry.ts), sits there while the pod has no queue. Fail fast
+     * and let the retry try again; keepAlive notices a peer that vanished
+     * without a reset. pg-boss hands its whole config to `new pg.Pool()`
+     * (pg-boss src/db.js) but its types list only some pool options, hence
+     * the spread.
+     */
+    ...PG_BOSS_POOL,
   };
 }
 
