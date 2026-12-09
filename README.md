@@ -9,6 +9,9 @@ rebrand is explained in [TRADEMARKS.md](TRADEMARKS.md). The upstream project's
 own pages — [om.theta.dk](https://om.theta.dk) (Danish, with an
 [English version](https://om.theta.dk/en)) — describe the original.
 
+All Zeta changes to the upstream code were written 100% by GLM v5.3 Flash
+(Z.ai), running on Hetzner Cloud infrastructure.
+
 **A new digital home for communities and public debate.** Zeta is where
 associations, local groups, parent groups, patient associations and hobby
 networks gather around posts, messages and events.
