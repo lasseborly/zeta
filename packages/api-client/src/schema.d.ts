@@ -19470,7 +19470,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Greatest hits: emner med spørgsmål og svar.
+         * Ofte stillede spørgsmål: emner med spørgsmål og svar.
          * @description The same list for every reader, topics and questions in order. `can.edit` is true for a site admin.
          */
         get: {

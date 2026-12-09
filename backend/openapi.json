@@ -43702,7 +43702,7 @@
     },
     "/feedback-faq": {
       "get": {
-        "summary": "Greatest hits: emner med spørgsmål og svar.",
+        "summary": "Ofte stillede spørgsmål: emner med spørgsmål og svar.",
         "description": "The same list for every reader, topics and questions in order. `can.edit` is true for a site admin.",
         "x-theta-visibility": "public",
         "x-theta-tier": "stable",

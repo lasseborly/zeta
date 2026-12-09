@@ -24,7 +24,7 @@ function show() {
   );
 }
 
-describe("Greatest hits", () => {
+describe("Ofte stillede spørgsmål", () => {
   beforeEach(() => {
     api.get.mockReset();
     api.save.mockReset();
@@ -33,7 +33,7 @@ describe("Greatest hits", () => {
   it("shows the topics and their questions, with no Redigér for a reader", async () => {
     api.get.mockResolvedValue({ topics, can: { edit: false } });
     show();
-    expect(await screen.findByRole("heading", { level: 1, name: "Greatest Hits" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Ofte stillede spørgsmål" })).toBeTruthy();
     expect(screen.getAllByText("Kan man være venner?").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Redigér" })).toBeNull();
   });

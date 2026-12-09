@@ -51,7 +51,7 @@ export function FeedbackFaqPage() {
         {() => (
           <Card className="p-5 lg:p-6">
             <div className="flex items-end gap-3">
-              <SectionIcon mark="crown" />
+              <SectionIcon mark="faq" />
               <div className="min-w-0 flex-1">
                 <p className={EYEBROW}>{t.menu}</p>
                 <h1 className={`break-words hyphens-auto ${H1}`}>{t.title}</h1>

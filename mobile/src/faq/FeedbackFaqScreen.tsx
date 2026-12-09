@@ -69,7 +69,7 @@ export function FeedbackFaqScreen() {
 }
 
 /**
- * REDIGÉR, NATIVE: Greatest hits' form on a page of its own, pushed from
+ * REDIGÉR, NATIVE: the form for Ofte stillede spørgsmål on a page of its own, pushed from
  * Redigér. Gem ændringer saves the whole list and goes back to the answers.
  */
 export function FeedbackFaqEditScreen() {
