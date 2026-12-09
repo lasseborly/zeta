@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/auth";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { PAGE_TITLE } from "@/components/ui/PageHeader";
 
 /**
  * THE SIGN-IN STEPS' FRAME (Figma "Theta — Opslagskort", "Check email",
@@ -172,8 +173,8 @@ const AUTH_BACK =
 export const AUTH_SMALL_WORDMARK =
   "w-fit text-base leading-[22px] tracking-[-0.02em] text-primary forced-colors:text-[color:CanvasText]";
 
-/** A step's heading — the page's h1 (the frame's Heading/Page: Inter Bold 24/32). */
-export const AUTH_HEADING = "text-2xl font-bold text-foreground outline-none";
+/** A step's heading — the page's h1 (`PAGE_TITLE`, the frame's Heading/Page). */
+export const AUTH_HEADING = `${PAGE_TITLE} outline-none`;
 /** The line under it (Body/Small: Inter Light 14/20). */
 export const AUTH_INTRO = "mt-2 text-sm font-light text-foreground";
 

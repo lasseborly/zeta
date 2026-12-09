@@ -925,16 +925,17 @@ body {
   font-weight: 300;
 }
 
-/* Page headings are set in the display face — but LAYERED, so a heading that
-   says otherwise can say it (OSO-576). Unlayered, this rule beat every
-   font-family utility in `@layer utilities` no matter how specific, which is
-   how a post title on the detail page kept rendering in Neureal while the same
-   title in a feed rendered in Inter: `PostCard`'s `[font-family:…]` override
-   had been dead since it was written. In `@layer base` the utility wins, and
-   an h1 with no font-family class still gets Neureal exactly as before. */
+/* Page headings are Inter Semi Bold (2026-12-08): they were Neureal, the
+   display face, until a page heading became `PAGE_TITLE`
+   (components/ui/PageHeader.tsx). Neureal stays for the wordmark and the few
+   display headings that ask for it (`font-display`). The weight is here so an
+   h1 with no class of its own is not drawn in the body's Light.
+   LAYERED, so a heading that says otherwise can say it (OSO-576): unlayered,
+   this rule beat every utility in `@layer utilities` however specific. */
 @layer base {
   h1 {
-    font-family: "Neureal", var(--font-inter), sans-serif;
+    font-family: var(--font-inter), sans-serif;
+    font-weight: 600;
   }
 }
 
