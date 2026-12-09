@@ -60,11 +60,17 @@ describe("DeleteAccountDialog", () => {
     expect(await screen.findByText(/Dine 12 opslag og kommentarer og 3 beskeder/)).toBeInTheDocument();
     expect(screen.getByText(/Dine 2 dokumenter og 1 begivenheder/)).toBeInTheDocument();
 
+    // Pressed too early, it says what is missing and goes there, rather than sitting greyed out.
     const submit = screen.getByRole("button", { name: "Slet min konto" });
-    expect(submit).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Bekræft med din adgangskode"), {
-      target: { value: "hemmelig" },
-    });
+    fireEvent.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Skriv din adgangskode.");
+    const password = screen.getByLabelText("Bekræft med din adgangskode");
+    expect(password).toHaveFocus();
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(deleteAccount).not.toHaveBeenCalled();
+
+    fireEvent.change(password, { target: { value: "hemmelig" } });
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(submit);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
@@ -80,12 +86,13 @@ describe("DeleteAccountDialog", () => {
 
     expect(await screen.findByText(/en kode, som vi sender til bruger@example.com/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Bekræft med din adgangskode")).toBeNull();
-    expect(screen.getByRole("button", { name: "Slet min konto" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Slet min konto" }));
+    expect(await screen.findByText("Bekræft med koden fra din mail.")).toBeInTheDocument();
+    expect(deleteAccount).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "Send kode" }));
     expect(await screen.findByText("Vi har sendt en kode til bruger@example.com.")).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Slet min konto" });
-    expect(submit).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Kode fra mailen"), { target: { value: " 123456 " } });
     fireEvent.click(submit);
 
@@ -160,10 +167,17 @@ describe("DeleteAccountDialog", () => {
       target: { value: "hemmelig" },
     });
     const submit = screen.getByRole("button", { name: "Slet min konto" });
-    expect(submit).toBeDisabled();
+    fireEvent.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Sæt flueben ovenfor for at bekræfte, at gruppen skal slettes.",
+    );
+    const box = screen.getByLabelText("Ja, slet også gruppen");
+    expect(box).toHaveFocus();
+    expect(box).toHaveAttribute("aria-invalid", "true");
+    expect(deleteAccount).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByLabelText("Ja, slet også gruppen"));
-    expect(submit).toBeEnabled();
+    fireEvent.click(box);
+    expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(submit);
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
@@ -199,7 +213,11 @@ describe("DeleteAccountDialog", () => {
 
     expect(await screen.findByRole("link", { name: "Strikkeklubben" })).toBeInTheDocument();
     expect(screen.getByLabelText("Ja, slet også grupperne")).not.toBeChecked();
-    expect(screen.getByRole("button", { name: "Slet min konto" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Slet min konto" }));
+    expect(
+      await screen.findByText("Sæt flueben ovenfor for at bekræfte, at grupperne skal slettes."),
+    ).toBeInTheDocument();
+    expect(deleteAccount).toHaveBeenCalledTimes(1);
     expect(replace).not.toHaveBeenCalled();
   });
 

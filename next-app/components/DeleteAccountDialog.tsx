@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -29,6 +29,12 @@ import { Loader } from "./ui/Loading";
  * for the list as drawn: if a refused delete (a group became theirs alone
  * meanwhile) reloads a different list, it has to be given again.
  *
+ * THE BUTTON IS NOT DISABLED FOR WHAT IS MISSING. A greyed-out button says
+ * nothing about why, and cannot be focused, so a keyboard or screen-reader
+ * user never learns it. Pressed early, it names the missing tick or proof
+ * under its field and moves focus there; it is disabled only while the
+ * preview loads or the deletion runs.
+ *
  * An account with NO password (`Me.hasPassword` false, OSO-1081: an event
  * sign-up's) confirms with a code mailed to its own address instead
  * (`AccountCodeField`), then the same delete button.
@@ -50,6 +56,9 @@ export function DeleteAccountDialog({
   const [code, setCode] = useState("");
 
   const [confirmedGroups, setConfirmedGroups] = useState<string | null>(null);
+  const [missing, setMissing] = useState<"groups" | "proof" | null>(null);
+  const groupsBox = useRef<HTMLInputElement>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
 
   const data = preview.data;
   const blocked = !!data?.lastSiteAdmin;
@@ -77,7 +86,23 @@ export function DeleteAccountDialog({
     },
   });
 
-  const canSubmit = !!data && !blocked && groupsConfirmed && proof.length > 0 && !remove.isPending;
+  const ready = !!data && !blocked && !remove.isPending;
+  // Shown only while still true, so ticking the box or typing clears it.
+  const groupsMissing = missing === "groups" && !groupsConfirmed;
+  const proofMissing = missing === "proof" && proof.length === 0;
+
+  const submit = () => {
+    if (!groupsConfirmed) {
+      setMissing("groups");
+      groupsBox.current?.focus();
+    } else if (proof.length === 0) {
+      setMissing("proof");
+      passwordField.current?.focus();
+    } else {
+      setMissing(null);
+      remove.mutate();
+    }
+  };
 
   const error = remove.error;
   const errorMessage = !error
@@ -137,11 +162,21 @@ export function DeleteAccountDialog({
                     ))}
                   </ul>
                 </div>
-                <Checkbox
-                  label={t.confirmGroupsDeleted(groups.length)}
-                  checked={groupsConfirmed}
-                  onChange={(e) => setConfirmedGroups(e.target.checked ? groupsKey : null)}
-                />
+                <div>
+                  <Checkbox
+                    ref={groupsBox}
+                    label={t.confirmGroupsDeleted(groups.length)}
+                    checked={groupsConfirmed}
+                    onChange={(e) => setConfirmedGroups(e.target.checked ? groupsKey : null)}
+                    aria-invalid={groupsMissing || undefined}
+                    aria-describedby={groupsMissing ? "delete-account-groups-missing" : undefined}
+                  />
+                  {groupsMissing && (
+                    <p id="delete-account-groups-missing" role="alert" className="mt-1 text-destructive">
+                      {t.confirmGroupsFirst(groups.length)}
+                    </p>
+                  )}
+                </div>
               </>
             )}
             {hasPassword ? (
@@ -153,11 +188,19 @@ export function DeleteAccountDialog({
                   {t.confirmPassword}
                 </label>
                 <PasswordInput
+                  ref={passwordField}
                   id="delete-account-password"
                   autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={proofMissing || undefined}
+                  aria-describedby={proofMissing ? "delete-account-proof-missing" : undefined}
                 />
+                {proofMissing && (
+                  <p id="delete-account-proof-missing" role="alert" className="mt-1 text-destructive">
+                    {t.enterPassword}
+                  </p>
+                )}
               </div>
             ) : (
               <AccountCodeField
@@ -170,6 +213,11 @@ export function DeleteAccountDialog({
                 onSent={() => remove.reset()}
               />
             )}
+            {!hasPassword && proofMissing && (
+              <p role="alert" className="text-destructive">
+                {t.enterCode}
+              </p>
+            )}
           </>
         )}
 
@@ -179,7 +227,7 @@ export function DeleteAccountDialog({
       {/* "Annullér" is the ✕; a blocked deletion has nothing left to press. */}
       {!blocked && (
         <DialogFooter>
-          <Button variant="destructive" onClick={() => remove.mutate()} disabled={!canSubmit}>
+          <Button variant="destructive" onClick={submit} disabled={!ready}>
             {remove.isPending ? t.deleting : t.deleteMyAccount}
           </Button>
         </DialogFooter>

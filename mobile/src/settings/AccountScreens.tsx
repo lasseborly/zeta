@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 
 import { useAuthMaybe } from "../auth/AuthProvider";
 import { serverMessage } from "../comments/hooks";
@@ -262,7 +262,8 @@ export function EmailScreen() {
  * refusal up front, and the password the server checks. The groups the member
  * is the only admin of go too: named, each opening the group so another admin
  * can be chosen instead, and the delete waits for a tick on the list as
- * drawn. On success the session is gone server-side; the app forgets its
+ * drawn. The button is never greyed out for what is missing: pressed early,
+ * it names the missing tick or proof under its row and says it aloud. On success the session is gone server-side; the app forgets its
  * copy and says so on the login screen. An account with no password
  * (OSO-1081) confirms with a code mailed to its own address
  * (`AccountCodeSection`), then the same delete button.
@@ -284,8 +285,21 @@ export function DeleteAccountScreen() {
   const groups = data?.soleAdminGroups ?? [];
   const groupsKey = groups.map((g) => g.id).join(",");
   const groupsConfirmed = groups.length === 0 || confirmedGroups === groupsKey;
+  const proof = hasPassword ? password : code.trim();
+  const [missing, setMissing] = useState<"groups" | "proof" | null>(null);
+  // Shown only while still true, so ticking the row or typing clears it.
+  const groupsMissing = missing === "groups" && !groupsConfirmed;
+  const proofMissing = missing === "proof" && proof.length === 0;
 
   const remove = async () => {
+    if (!groupsConfirmed || proof.length === 0) {
+      setMissing(groupsConfirmed ? "proof" : "groups");
+      AccessibilityInfo.announceForAccessibility(
+        !groupsConfirmed ? tm.confirmGroupsFirst(groups.length) : hasPassword ? tm.enterPassword : tm.enterCode,
+      );
+      return;
+    }
+    setMissing(null);
     setBusy(true);
     setError(null);
     try {
@@ -333,7 +347,7 @@ export function DeleteAccountScreen() {
                   <NavRow key={g.id} label={g.name} onPress={() => openPath(`/grupper/${encodeURIComponent(g.slug)}`)} />
                 ))}
               </Section>
-              <Section>
+              <Section footer={groupsMissing ? tm.confirmGroupsFirst(groups.length) : undefined}>
                 <CheckRow
                   label={tm.confirmGroupsDeleted(groups.length)}
                   checked={groupsConfirmed}
@@ -343,7 +357,7 @@ export function DeleteAccountScreen() {
             </>
           )}
           {hasPassword ? (
-            <Section footer={error ?? undefined}>
+            <Section footer={error ?? (proofMissing ? tm.enterPassword : undefined)}>
               <FieldRow
                 label={tm.confirmPassword}
                 value={password}
@@ -355,14 +369,13 @@ export function DeleteAccountScreen() {
               />
             </Section>
           ) : (
-            <AccountCodeSection intro={tm.deletionCodeIntro(me?.email ?? "")} code={code} onCode={setCode} error={error} />
+            <AccountCodeSection intro={tm.deletionCodeIntro(me?.email ?? "")} code={code} onCode={setCode} error={error ?? (proofMissing ? tm.enterCode : null)} />
           )}
           <Section>
             <ButtonRow
               label={busy ? tm.deleting : tm.deleteMyAccount}
               destructive
               busy={busy}
-              disabled={!groupsConfirmed || (hasPassword ? password : code.trim()).length === 0}
               onPress={remove}
             />
           </Section>
