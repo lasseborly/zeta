@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { config } from "../../config.ts";
 import type { DataContext } from "../../data/context.ts";
-import { identityVerificationRepo, usersRepo } from "../../data/index.ts";
+import { bannedIdentitiesRepo, identityVerificationRepo, usersRepo } from "../../data/index.ts";
 import { AUTHENTICATED, defineRoute, STAFF } from "../../http/define-route.ts";
 import { ok } from "../../http/envelope.ts";
 import { Problem } from "../../http/problems.ts";
@@ -435,6 +435,11 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
         if (!user) throw new Problem("notFound");
         if (await identityVerificationRepo.findLiveGrant(ctx, userId)) {
           throw new Problem("conflict", { message: t(adminMessages).verificationAlreadyGranted });
+        }
+        // A person Theta's staff suspended or deleted (drizzle/0187). Staff
+        // are told why; the person is not in the room to read it.
+        if (hash != null && (await bannedIdentitiesRepo.isIdentityBanned(ctx, "cpr", hash))) {
+          throw new Problem("conflict", { message: t(adminMessages).verificationCprBanned });
         }
         if (hash != null) {
           const holder = await identityVerificationRepo.findLiveGrantByCprHash(ctx, hash);

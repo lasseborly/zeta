@@ -16,6 +16,7 @@ import faq, { FAQ_TOPICS } from "@/lib/i18n/messages/aboutFaq";
 import getTheApp from "@/lib/i18n/messages/getTheApp";
 import { GET_THE_APP_PATH } from "@/lib/getTheApp";
 import { CHANGELOG_PATH } from "@/lib/changelogCategories";
+import { SUPPORT_EMAIL, USER_GUIDE_PATH } from "@/lib/support";
 import { BulbIcon } from "@/components/HeaderIcons";
 import { Card } from "@/components/ui/Card";
 import { LoadGate } from "@/components/ui/Loading";
@@ -48,8 +49,6 @@ const WELCOME_GROUP_PATH = "/grupper/316305051440143";
 /** The group's own name, the same in every language. */
 const WELCOME_GROUP_NAME = "Velkommen til Theta"; // i18n-ignore: a group's name
 /** The user guide (OSO-1719), linked from the platform box and the help box. */
-const USER_GUIDE_PATH = "/om/brugervejledning";
-const SUPPORT_EMAIL = "admin@theta.dk";
 const PRESS_EMAIL = "tine@osogdata.dk";
 
 const LINK = "font-semibold text-primary hover:underline";
@@ -170,13 +169,15 @@ export default async function OmPage() {
 }
 
 function Box({
+  id,
   className = "",
   children,
 }: {
+  id?: string;
   className?: string;
   children: ReactNode;
 }) {
-  return <Card className={`p-5 lg:p-6 ${className}`}>{children}</Card>;
+  return <Card id={id} className={`p-5 lg:p-6 ${className}`}>{children}</Card>;
 }
 
 function Platform({ t }: { t: T }) {
@@ -265,7 +266,8 @@ function Questions({ t, locale }: { t: T; locale: Locale }) {
     })),
   }));
   return (
-    <Box className="lg:col-start-1">
+    // `id="faq"` is FAQ_PATH's anchor (lib/support.ts): the feedback dialog links here.
+    <Box id="faq" className="lg:col-start-1 scroll-mt-20">
       <div className="flex items-start gap-3">
         <SectionIcon mark="book" />
         <h2 className={H2}>{t.faqHeading}</h2>

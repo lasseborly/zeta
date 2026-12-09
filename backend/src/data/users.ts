@@ -24,6 +24,7 @@ import { escapeLike } from "../modules/discovery/tsquery.ts";
 import { displayName } from "../modules/users/display-name.ts";
 import type { UserSummary } from "../schemas/user.ts";
 import type { DataContext } from "./context.ts";
+import { revokeAllSessions } from "./sessions.ts";
 import type { Locale } from "../lib/i18n.ts";
 import type { Appearance } from "../lib/theme.ts";
 
@@ -166,6 +167,38 @@ export async function dmStrangersRevokedAmong(ctx: DataContext, ids: number[]): 
 
 export async function setDmStrangersRevoked(ctx: DataContext, id: number, revoked: boolean): Promise<void> {
   await ctx.tx.update(users).set({ dmStrangersRevoked: revoked }).where(eq(users.id, id));
+}
+
+/* suspension by Theta's staff: /admin/brugere */
+
+/**
+ * "UNTIL LIFTED" IS A DATE, NOT `'infinity'`. Every reader of `suspended_till`
+ * asks `IS NULL OR < now()`, which a far-future date answers as `'infinity'`
+ * would, but `UserRecord.suspendedTill` is a JS `Date`, and `'infinity'` would
+ * arrive as an Invalid Date that throws the moment anything serializes it.
+ */
+export const SUSPENDED_UNTIL_LIFTED = new Date("9999-12-31T00:00:00Z");
+
+/**
+ * Suspend the account until `till`, and sign it out everywhere at once: the
+ * sessions are revoked in this transaction and this pod's session cache
+ * forgets them on commit. Sign-in already refuses a suspended account.
+ */
+export async function suspendAccount(ctx: DataContext, userId: number, till: Date): Promise<void> {
+  await ctx.tx
+    .update(users)
+    .set({ suspendedAt: sql`now()`, suspendedTill: till })
+    .where(eq(users.id, userId));
+  await revokeAllSessions(ctx, userId);
+}
+
+/** Lift a suspension. The sessions it ended stay ended; the person signs in again. */
+export async function liftSuspension(ctx: DataContext, userId: number): Promise<void> {
+  await ctx.tx
+    .update(users)
+    .set({ suspendedAt: null, suspendedTill: null })
+    .where(eq(users.id, userId));
+  forgetSessionsOf(ctx.tx, userId);
 }
 
 /**
@@ -1257,9 +1290,10 @@ export async function lockAccountDeletions(ctx: DataContext): Promise<void> {
 }
 
 /**
- * Delete the viewer's account, in this transaction — `app_delete_account`
- * (drizzle/0060; crypto-shredding since 0093) says everything it does, and refuses any id but the
- * transaction's own viewer.
+ * Delete an account, in this transaction. `app_delete_account` (drizzle/0060;
+ * crypto-shredding since 0093) says everything it does, and refuses any id but
+ * the transaction's own viewer, unless that viewer is a platform admin and the
+ * account is not one (drizzle/0187, `DELETE /admin/users/{id}`).
  */
 export async function deleteAccount(ctx: DataContext, userId: number): Promise<void> {
   await ctx.tx.execute(sql`SELECT app_delete_account(${userId})`);

@@ -23,6 +23,7 @@ export default defineMessages({
     activationLinkInvalid: "Aktiveringslinket er ugyldigt eller udløbet.",
     mitidUnverifiable: "MitID-svaret kunne ikke bekræftes.",
     mitidNoIdentity: "MitID-svaret indeholder ingen identitet.",
+    identityBanned: "Dette MitID kan ikke bruges på Theta.",
     mitidNotConfigured: "MitID er ikke sat op på denne installation.",
     mitidTakeoverOffer: (email: string) =>
       `Dette MitID verificerer allerede en anden konto (${email}). Du kan flytte verificeringen hertil.`,
@@ -59,6 +60,7 @@ export default defineMessages({
     activationLinkInvalid: "The activation link is invalid or has expired.",
     mitidUnverifiable: "The MitID response couldn't be verified.",
     mitidNoIdentity: "The MitID response contains no identity.",
+    identityBanned: "This MitID cannot be used on Theta.",
     mitidNotConfigured: "MitID isn't set up on this installation.",
     mitidTakeoverOffer: (email) =>
       `This MitID already verifies another account (${email}). You can move the verification here.`,
@@ -92,6 +94,7 @@ export default defineMessages({
     activationLinkInvalid: "Aallartitsinissamut linki atorsinnaanngilaq imaluunniit atorunnaareerpoq.",
     mitidUnverifiable: "MitID-mit akissut uppernarsarneqarsinnaanngilaq.",
     mitidNoIdentity: "MitID-mit akissut kinaassusermik imaqanngilaq.",
+    identityBanned: "Dette MitID kan ikke bruges på Theta.",
     mitidNotConfigured: "MitID uani aaqqissuunneqarsimanngilaq.",
     mitidTakeoverOffer: (email) =>
       `MitID-kinaassuseq una konto alla uppernarsarniarlugu atorneqareerpoq (${email}). Uppernarsaaneq maanga nuussinnaavat.`,
@@ -113,6 +116,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "emailChangeNeedsCode", "emailChangeNeedsPassword", "loginCodeInvalid", "mitidTakeoverOffer",
+    "emailChangeNeedsCode", "emailChangeNeedsPassword", "identityBanned", "loginCodeInvalid",
+    "mitidTakeoverOffer",
   ],
 });

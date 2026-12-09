@@ -332,6 +332,9 @@ eq(r.nativeRouteFor("/begivenheder/4/rediger"), null);
 
 // The welcome screen (OSO-974) is native, at the web's path.
 assert.strictEqual(r.nativeRouteFor("/velkommen"), "/velkommen");
+// Greatest hits (OSO-1989) is native; the rest of Om Theta stays web.
+assert.strictEqual(r.nativeRouteFor("/om/greatest-feedback"), "/om/greatest-feedback");
+assert.strictEqual(r.nativeRouteFor("/om"), null);
 // "Inviter til Theta" is the web's alone (2026-12-08): Native opens the web page.
 assert.strictEqual(r.nativeRouteFor("/inviter"), null);
 assert.strictEqual(r.nativeRouteFor("/inviter/nyt-link?grupper=4,7"), null);
@@ -367,7 +370,7 @@ const samples = [
   "/grupper/haven/admin/bot", "/grupper/haven/admin/x", "/begivenheder", "/begivenheder/", "/indstillinger/konto",
   "/indstillinger/notifikationer", "/indstillinger/privatliv", "/indstillinger/udseende", "/indstillinger/verificering",
   "/indstillinger/eksperimentelt", "/profil", "/profil/x", "/grupper/opret/medlemmer", "/grupper/mine/admin",
-  "/velkommen", "/velkommen/", "/velkommen/x", "/inviter", "/inviter/", "/inviter/x", "/inviter/nyt-link",
+  "/velkommen", "/velkommen/", "/velkommen/x", "/om", "/om/greatest-feedback", "/om/greatest-feedback/", "/om/nyheder", "/inviter", "/inviter/", "/inviter/x", "/inviter/nyt-link",
   "/begivenheder/opret", "/begivenheder/opret/", "/begivenheder/opret/x", "/begivenheder/4/rediger",
   "/afgoerelser/12", "/afgoerelser/12/", "/begivenheder/4/opslag/9", "/begivenheder/4/opslag/9/", "/begivenheder/4/opslag", "/begivenheder/4/opslag/x", "/afgoerelser", "/afgoerelser/x",
 ];
