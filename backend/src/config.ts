@@ -336,9 +336,9 @@ const schema = z.object({
    * shared inbox, a ticket address) must be able to move it without changing
    * what members see when they hit reply.
    *
-   * FEEDBACK AND VERIFICATION REQUESTS ARRIVE ONCE A DAY: the weekday 08:30
-   * morning mail (`notifications/operator-digest.ts`), non-staff feedback only. An
-   * illegal-content report is still mailed at once.
+   * EVERYTHING ARRIVES ONCE A DAY: the weekday 08:30 morning mail
+   * (`notifications/operator-digest.ts`) lists non-staff feedback, verification
+   * requests and reports of illegal content (since drizzle/0190).
    */
   THETA_FEEDBACK_NOTIFY_TO: z.string().default(""),
   /**

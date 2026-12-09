@@ -119,6 +119,10 @@ function replicaFallbackReason(err: unknown): "write" | "conflict" | "unavailabl
   for (let e: unknown = err, depth = 0; e != null && depth < 4; depth++) {
     const code = (e as { code?: unknown }).code;
     if (code === "25006" || code === "25P02") return "write";
+    // postgres.js 4.x: COMMIT answered with ROLLBACK. The body caught a
+    // failed statement (on a replica, most likely a write) and went on, so
+    // nothing it did was kept; on the primary it may succeed.
+    if (code === "TRANSACTION_ROLLED_BACK") return "write";
     // 40001: "canceling statement due to conflict with recovery" on a standby.
     if (code === "40001") return "conflict";
     if (

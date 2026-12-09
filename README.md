@@ -1,31 +1,35 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-  <img src=".github/assets/banner-light.png" alt="Theta" width="100%">
-</picture>
+# Zeta
 
-# Theta
+**Zeta is an unofficial build of [Theta](https://github.com/osogdata/theta) —
+more or less Theta, but sovereign.** It is an independent fork of the Theta
+mobile app (the unofficial Android build `dk.zeta.app`, "Zeta"), rebranded and
+stripped of US-owned services (Firebase, Sentry, EAS). Zeta is **not** built,
+signed or endorsed by the Theta project (theta.dk / Os & Data FMBA); the
+rebrand is explained in [TRADEMARKS.md](TRADEMARKS.md). The upstream project's
+own pages — [om.theta.dk](https://om.theta.dk) (Danish, with an
+[English version](https://om.theta.dk/en)) — describe the original.
 
-**A new digital home for communities and public debate.** Theta is where
+All Zeta changes to the upstream code were written 100% by GLM v5.3 Flash
+(Z.ai), running on Hetzner Cloud infrastructure.
+
+**A new digital home for communities and public debate.** Zeta is where
 associations, local groups, parent groups, patient associations and hobby
 networks gather around posts, messages and events.
 
-Theta is non-profit and democratically owned. It is an initiative of
+Upstream Theta is non-profit and democratically owned. It is an initiative of
 Os & Data, a cooperative that has studied social media for ten years, and is
 supported by a coalition of Danish foundations working for civil society's
 digital sovereignty. The aim is democratic digital infrastructure for civil
 society: a place to organise, coordinate and share knowledge that isn't built
-to maximise time spent. **Read more at [om.theta.dk](https://om.theta.dk)**
-(Danish, with an [English version](https://om.theta.dk/en)).
+to maximise time spent.
 
-The app is in Danish, English and Greenlandic.
-**[app.theta.dk](https://app.theta.dk)** is the hosted instance; this
-repository is its source, published under the AGPL so that the people who use
-it can see how it works.
+The app is in Danish, English and Greenlandic. This repository is the fork's
+source, published under the AGPL so that the people who use it can see how it
+works.
 
-> **Status.** This is the code we run in production, published for
-> transparency. It builds and runs locally (below), but we don't yet support
-> self-hosting, and we don't yet accept outside contributions; see
-> [Contributing](#contributing).
+> **Status.** This is the code the unofficial build is cut from. It builds and
+> runs locally (below), but self-hosting is not supported and outside
+> contributions are not accepted; see [Contributing](#contributing).
 
 ## Stack
 
@@ -111,52 +115,16 @@ The backend suite needs a Postgres it may create and drop databases in; see
 
 ## Contributing
 
-**We don't accept outside contributions yet.** Only the team can open pull
-requests, and issues are turned off. We intend to open up, and
-[CONTRIBUTING.md](CONTRIBUTING.md) says what has to be in place first. Until
-then, feedback, bug reports and questions are very welcome at
-[support@theta.dk](mailto:support@theta.dk).
-
-Security issues: please report privately; see [SECURITY.md](SECURITY.md).
-
-## Where the code lives
-
-The primary repository is **[github.com/osogdata/theta](https://github.com/osogdata/theta)**.
-
-We are on GitHub for legacy reasons: it is where the code has lived since
-the start, and our CI, builds and tooling are wired to it. We are actively
-planning a move to a European provider, most likely
-[Codeberg](https://codeberg.org), which suits a Danish community platform
-better than a US one. It is the same reason we keep our hosting and data in
-Europe.
-
-## References you can't follow
-
-The code is developed by a small team, and some of its context lives elsewhere:
-
-- **`OSO-123`** in commits, PR titles and comments are issue numbers in our
-  internal tracker. They are not public; the comment next to a citation says
-  what was decided.
-- **`theta-internal/…`** paths point into our private repository of design
-  specs, runbooks and plans. They are kept so the team can follow the trail
-  behind a decision; everything needed to build and run the code is here.
-- **History before the public release is not public.** This repository starts
-  from a single commit. Comments that cite `discourse-plugin/…`, `src/etl/…`
-  or "the git history" refer to the private history behind it. Theta replaced
-  a Discourse installation, and those citations record where a behaviour came
-  from. The behaviour that matters is explained at the code that embodies it;
-  the two standing rules from that migration are in
-  [`backend/CONVENTIONS.md`](backend/CONVENTIONS.md) §9.
+**Outside contributions are not accepted.** Issues and pull requests are
+closed on this fork. Upstream intends to open up, and upstream's
+[CONTRIBUTING.md](https://github.com/osogdata/theta/blob/main/CONTRIBUTING.md)
+says what has to be in place first.
 
 ## Licence
 
-Theta is free software under the [GNU Affero General Public License](LICENSE),
+Zeta is free software under the [GNU Affero General Public License](LICENSE),
 version 3 or any later version (`AGPL-3.0-or-later`). If you run a modified
 version as a network service, the AGPL requires you to offer its source to the
-people who use it. Third-party notices are in [NOTICE](NOTICE). The Theta name
-and logos are not covered by the licence; see [TRADEMARKS.md](TRADEMARKS.md).
-
-## Contact
-
-- Feedback and questions: [support@theta.dk](mailto:support@theta.dk)
-- Security issues: [SECURITY.md](SECURITY.md)
+people who use it. Third-party notices are in [NOTICE](NOTICE). The Zeta name
+and the Theta name and logos are not covered by the licence; see
+[TRADEMARKS.md](TRADEMARKS.md).

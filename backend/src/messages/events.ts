@@ -32,7 +32,6 @@ export default defineMessages({
     grouplessShape:
       "En begivenhed uden gruppe er åben for alle med linket. Den kan ikke være privat, gentages eller have en arrangerende gruppe eller en tilmeldingsgruppe.",
     listedNeedsGroupless: "Kun en begivenhed uden gruppe kan vises på Theta.",
-    grouplessStaysGroupless: "En begivenhed uden gruppe kan ikke lægges i en gruppe.",
     cannotRemoveAttendees: "Du kan ikke fjerne deltagere fra denne begivenhed.",
     cannotRemoveAuthor: "Den, der oprettede begivenheden, kan ikke fjernes.",
     removedFromEvent: "Arrangørerne har fjernet dig fra begivenheden.",
@@ -92,7 +91,6 @@ export default defineMessages({
     grouplessShape:
       "An event without a group is open to anyone with the link. It can't be private, repeat, or have an organizing group or a sign-up group.",
     listedNeedsGroupless: "Only an event without a group can be shown on Theta.",
-    grouplessStaysGroupless: "An event without a group can't be moved into a group.",
     cannotRemoveAttendees: "You can't remove people from this event.",
     cannotRemoveAuthor: "The person who created the event can't be removed.",
     removedFromEvent: "The organizers have removed you from this event.",
@@ -154,7 +152,6 @@ export default defineMessages({
     grouplessShape:
       "Pisussaq eqimattaqanngitsoq linkeqartunut tamanut ammavoq. Matoqqasuusinnaanngilaq, uteqqiattuusinnaanngilaq, eqimattamillu aaqqissuussisoqarsinnaanani nalunaartunullu eqimattaqarsinnaanani.",
     listedNeedsGroupless: "Pisussaq eqimattaqanngitsoq kisimi Theta-mi takutinneqarsinnaavoq.",
-    grouplessStaysGroupless: "Pisussaq eqimattaqanngitsoq eqimattamut ilineqarsinnaanngilaq.",
     cannotRemoveAttendees: "Pisussami uani peqataasut peersinnaanngilatit.",
     cannotRemoveAuthor: "Pisussamik pilersitsisoq peerneqarsinnaanngilaq.",
     removedFromEvent: "Aaqqissuussisut pisussamit peerpaatsit.",
@@ -188,6 +185,6 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotAttendee", "grouplessShape",
-    "grouplessStaysGroupless", "groupsRequired", "listedNeedsGroupless", "removedFromEvent",
+    "groupsRequired", "listedNeedsGroupless", "removedFromEvent",
   ],
 });
