@@ -126,13 +126,12 @@ const CATALOGUE = {
    * FIELD-LEVEL ONLY, under `invalidCredentials` (2026-12-08): why open
    * sign-up's code was refused (`fields: [{ path: "code", code }]`,
    * routes/v1/signup-requests.ts), so the page can say what to do. Read from
-   * the browser's own requests and the address's requests table alone, never
-   * from accounts. A client that knows none of them still has the 401.
+   * the key's own requests and the address's daily count alone, never from
+   * accounts or other keys. A client that knows none of them still has the 401.
    */
-  wrong: 401,
-  expired: 401,
-  replaced: 401,
-  tooManyTries: 401,
+  signupCodeWrong: 401,
+  signupCodeExpired: 401,
+  signupCodeTooManyTries: 401,
   /** D6: cookie-authenticated mutation with no `X-Theta-Client` / bad Origin. */
   clientHeaderRequired: 403,
 

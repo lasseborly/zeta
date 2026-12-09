@@ -52,8 +52,6 @@ export default function SignupPage() {
 /** The fields a refusal can be about, each said under its own field. */
 const FIELDS = ["firstName", "lastName", "email", "password"] as const;
 
-/** How long a mailed code works (the server's LOGIN_CODE_TTL_MINUTES): what the "sent again" line says. */
-const CODE_MINUTES = 15;
 /** "Send igen" waits this long after each mail, so a second tap does not send a third. */
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -98,13 +96,8 @@ function writePending(pending: PendingCode | null) {
   }
 }
 
-/** What a refused code's reason (`fields[0].code` of the 401) is said as. */
-const REFUSAL = {
-  wrong: "signupCodeWrong",
-  expired: "signupCodeExpired",
-  replaced: "signupCodeReplaced",
-  tooManyTries: "signupCodeTooManyTries",
-} as const;
+/** The reasons a refused code can carry (`fields[0].code` of the 401), each with its sentence of the same name. */
+const REFUSALS = ["signupCodeWrong", "signupCodeExpired", "signupCodeTooManyTries"] as const;
 
 function SignupForm() {
   const t = useT(m);
@@ -195,12 +188,18 @@ function SignupForm() {
     passwordRef.current?.focus();
   }, [codeStep]);
   const adopt = useAdoptAccountLocale();
+  /** The code step's record as it stands, for Forward back to it (the listener below is registered once). */
+  const pendingNow = useRef<PendingCode | null>(null);
+  useEffect(() => {
+    pendingNow.current = requestKey ? { email: email.trim(), requestKey, sentAt } : null;
+  }, [email, requestKey, sentAt]);
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
       const toCode = e.state?.signupStep === "code";
       setCodeStep(toCode);
       // Back on the form: a reload there should show the form, not the code step.
-      if (!toCode) writePending(null);
+      // Forward to the code step: and a reload there, the code step again.
+      writePending(toCode ? pendingNow.current : null);
       setError(null);
       setErrorPath(null);
     };
@@ -376,12 +375,13 @@ function SignupForm() {
       void queryClient.resetQueries({ predicate: (q) => q.queryKey[0] !== meKey[0] || q.queryKey[1] !== meKey[1] });
       router.replace(next);
     } catch (err) {
-      // The code may be spent, so Back and Fortsæt mails a new one.
       if (isThetaError(err, "invalidCredentials")) {
-        lastCode.current = null;
         // Why, when the server says (an older one does not): the one sentence otherwise.
         const reason = err.fields.find((f) => f.path === "code")?.code;
-        const known = reason && Object.prototype.hasOwnProperty.call(REFUSAL, reason) ? REFUSAL[reason as keyof typeof REFUSAL] : null;
+        const known = REFUSALS.find((r) => r === reason) ?? null;
+        // A typo leaves the code good, so Back and Fortsæt shows it again; any
+        // other refusal may mean it is spent, so that mails a new one.
+        if (known !== "signupCodeWrong") lastCode.current = null;
         setError(known ? t[known] : t.signupCodeInvalid);
       } else {
         setError(isThetaError(err, "rateLimited") ? t.rateLimited : t.somethingWentWrong);
@@ -508,7 +508,7 @@ function SignupForm() {
           ))}
         </p>
         <p role="status" className="mt-2 text-center text-sm text-muted-foreground empty:hidden">
-          {sentAgain ? t.signupNewCodeSent(CODE_MINUTES) : ""}
+          {sentAgain ? t.signupNewCodeSent : ""}
         </p>
         <p className="mt-6 text-center text-sm text-muted-foreground">
           {t.signupCodeHelp(

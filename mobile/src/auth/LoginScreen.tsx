@@ -30,8 +30,6 @@ import { noSavedLoginsSheet, savedLoginsSheetDue } from "./savedLogins";
 import { codeStillGood, loginCodeKey, type SentCode } from "../../../next-app/lib/codeStillGood";
 import { SUPPORT_EMAIL } from "../../../next-app/lib/support";
 
-/** How long a mailed code works (the server's LOGIN_CODE_TTL_MINUTES): what "Ny kode sendt" says. */
-const CODE_MINUTES = 15;
 /** Opret konto's "Send igen" waits this long after each mail, as the web's (app/login/opret-konto). */
 const RESEND_COOLDOWN_MS = 60_000;
 
@@ -345,10 +343,14 @@ export function LoginScreen() {
     setFieldError(null);
     setResent(false);
     // The key this phone holds goes along: the codes it was mailed before keep working.
-    const answer = await requestSignup({ firstName, lastName, email, password: newPassword, request: requestKey || undefined });
-    signupInFlight.current = false;
-    setBusy(false);
-    setSendingCode(false);
+    let answer: Awaited<ReturnType<typeof requestSignup>>;
+    try {
+      answer = await requestSignup({ firstName, lastName, email, password: newPassword, request: requestKey || undefined });
+    } finally {
+      signupInFlight.current = false;
+      setBusy(false);
+      setSendingCode(false);
+    }
     if ("request" in answer) {
       const at = Date.now();
       lastSignupCode.current = { key, at };
@@ -358,8 +360,8 @@ export function LoginScreen() {
       setCode("");
       if (!again && openCard.current) show("signupSent");
       setResent(again);
-      // iOS has no live region: said aloud once, as the web's role=status.
-      if (again) AccessibilityInfo.announceForAccessibility(tr.signupCodeResent(CODE_MINUTES));
+      // iOS has no live region: said aloud once, as the web's role=status. Android hears the line's own.
+      if (again && Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(tr.signupCodeResent);
       return;
     }
     if (typeof answer.error === "object") {
@@ -373,13 +375,18 @@ export function LoginScreen() {
   const submitSignupCode = async () => {
     if (!code.trim() || busy || signupInFlight.current) return;
     signupInFlight.current = true;
-    await run(async () => {
-      const refused = await signupWithCode(email, code, requestKey);
-      // A refused code may be spent, so Back and on mails a new one.
-      if (refused && refused !== "rateLimited" && refused !== "offline" && refused !== "unknown") lastSignupCode.current = null;
-      return refused;
-    });
-    signupInFlight.current = false;
+    try {
+      await run(async () => {
+        const refused = await signupWithCode(email, code, requestKey);
+        // A refused code may be spent, so Back and on mails a new one; a typo leaves it good.
+        if (refused && refused !== "signupCodeWrong" && refused !== "rateLimited" && refused !== "offline" && refused !== "unknown") {
+          lastSignupCode.current = null;
+        }
+        return refused;
+      });
+    } finally {
+      signupInFlight.current = false;
+    }
   };
 
   const back =
@@ -474,7 +481,7 @@ export function LoginScreen() {
       </View>
       {resent && (
         <Text accessibilityLiveRegion="polite" style={[styles.againText, { color: t.muted, textAlign: "center" }]}>
-          {signup ? tr.signupCodeResent(CODE_MINUTES) : tr.codeResent}
+          {signup ? tr.signupCodeResent : tr.codeResent}
         </Text>
       )}
       {signup && (

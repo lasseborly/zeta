@@ -154,13 +154,9 @@ describe("open sign-up", () => {
   });
 
   it.each([
-    ["wrong", "Koden passer ikke. Tjek de 6 cifre, og prøv igen."],
-    ["expired", "Koden er udløbet. Tryk 'Send igen' for at få en ny."],
-    [
-      "replaced",
-      "Der er bedt om en ny kode til adressen i et andet vindue eller på en anden enhed. Brug koden der, eller tryk 'Send igen' her.",
-    ],
-    ["tooManyTries", "For mange forkerte forsøg. Tryk 'Send igen' for at få en ny kode."],
+    ["signupCodeWrong", "Koden passer ikke. Tjek de 6 cifre, og prøv igen."],
+    ["signupCodeExpired", "Koden virker ikke længere. Tryk 'Send igen' for at få en ny."],
+    ["signupCodeTooManyTries", "For mange forkerte forsøg. Tryk 'Send igen' for at få en ny kode."],
     ["somethingNew", "Koden er forkert eller udløbet. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode."],
   ])("says what to do for a code refused as %s", async (reason, text) => {
     refusal = reason;
@@ -187,7 +183,7 @@ describe("open sign-up", () => {
     // The key it holds goes along: the first mail's code keeps working.
     expect(sent[1]).toMatchObject({ email: "ada@example.dk", request: "noegle-1" });
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Ny kode sendt. Koderne fra de tidligere mails virker også stadig i 15 minutter.",
+      "Ny kode sendt. Koderne fra de tidligere mails virker også, indtil de udløber.",
     );
     // And a minute again before the next.
     expect(screen.getByRole("button", { name: "Send igen" })).toBeDisabled();
@@ -254,11 +250,29 @@ describe("open sign-up", () => {
     expect(sent[1]).toMatchObject({ request: "noegle-1" });
   });
 
-  it("forgets the code step when going back to the form", async () => {
+  it("forgets the code step when going back to the form, and keeps it again going forward", async () => {
     await fillAndSend();
     act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
     await screen.findByRole("heading", { name: "Opret konto" });
     expect(window.sessionStorage.getItem("theta:signup-code")).toBeNull();
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: { signupStep: "code" } })));
+    await screen.findByRole("heading", { name: "Tjek din mail" });
+    expect(JSON.parse(window.sessionStorage.getItem("theta:signup-code")!)).toMatchObject({
+      email: "ada@example.dk",
+      requestKey: "noegle-1",
+    });
+  });
+
+  it("after a mistyped code, Back and Fortsæt shows the code already mailed", async () => {
+    refusal = "signupCodeWrong";
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await screen.findByRole("alert");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    fireEvent.click(await screen.findByRole("button", { name: "Fortsæt" }));
+    expect(await screen.findByRole("heading", { name: "Tjek din mail" })).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
   });
 
   it("says where to write for help with the code, and the code step passes axe with the minute running", async () => {

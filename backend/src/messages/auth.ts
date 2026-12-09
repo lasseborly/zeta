@@ -13,9 +13,7 @@ export default defineMessages({
     emailChangeCodeInvalid: "Koden er forkert eller udløbet. Bed om en ny kode.",
     // Open sign-up's code refused (2026-12-08): why, as far as the requests tell it (`fields[0].code`).
     signupCodeWrong: "Koden passer ikke. Tjek de 6 cifre, og prøv igen.",
-    signupCodeExpired: "Koden er udløbet. Tryk 'Send igen' for at få en ny.",
-    signupCodeReplaced:
-      "Der er bedt om en ny kode til adressen i et andet vindue eller på en anden enhed. Brug koden der, eller tryk 'Send igen' her.",
+    signupCodeExpired: "Koden virker ikke længere. Tryk 'Send igen' for at få en ny.",
     signupCodeTooManyTries: "For mange forkerte forsøg. Tryk 'Send igen' for at få en ny kode.",
     wrongCurrentPassword: "Den nuværende adgangskode er forkert.",
     confirmWithPassword: "Din konto har en adgangskode. Bekræft med den.",
@@ -55,9 +53,7 @@ export default defineMessages({
     loginLinkInvalid: "The sign-in link is invalid, has expired or has already been used.",
     emailChangeCodeInvalid: "The code is wrong or has expired. Ask for a new code.",
     signupCodeWrong: "That code doesn't match. Check the 6 digits and try again.",
-    signupCodeExpired: "The code has expired. Tap 'Send again' to get a new one.",
-    signupCodeReplaced:
-      "A new code for this address was asked for in another window or on another device. Use the code there, or tap 'Send again' here.",
+    signupCodeExpired: "The code no longer works. Tap 'Send again' to get a new one.",
     signupCodeTooManyTries: "Too many wrong tries. Tap 'Send again' to get a new code.",
     wrongCurrentPassword: "Your current password is incorrect.",
     confirmWithPassword: "Your account has a password. Confirm with it.",
@@ -126,15 +122,13 @@ export default defineMessages({
     emailChangeCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. Kodimik nutaamik qinnuteqarit.",
     // Unreviewed Greenlandic drafts (2026-12-08): klPending, so readers get the Danish.
     signupCodeWrong: "Kodi naleqqutinngilaq. Kisitsisit 6-it misissukkit misileeqqillutillu.",
-    signupCodeExpired: "Kodi atorunnaarpoq. Nutaamik pissarsiniaruit 'Nassiuteqqiguk' tooruk.",
-    signupCodeReplaced:
-      "Najugaq una atorlugu kodi nutaaq igalaami allami imaluunniit atortumi allami qinnutigineqarpoq. Kodi tassani atoruk, imaluunniit maani 'Nassiuteqqiguk' tooruk.",
+    signupCodeExpired: "Kodi atorsinnaajunnaarpoq. Nutaamik pissarsiniaruit 'Nassiuteqqiguk' tooruk.",
     signupCodeTooManyTries: "Kukkusumik misiliivallaarputit. Kodi nutaaq pissarsiarniarlugu 'Nassiuteqqiguk' tooruk.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "emailChangeNeedsCode", "emailChangeNeedsPassword", "identityBanned", "loginCodeInvalid",
     "mitidTakeoverOffer",
-    "signupCodeExpired", "signupCodeReplaced", "signupCodeTooManyTries", "signupCodeWrong",
+    "signupCodeExpired", "signupCodeTooManyTries", "signupCodeWrong",
   ],
 });

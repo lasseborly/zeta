@@ -67,13 +67,8 @@ export type LoginError = "invalidCredentials" | "invalidCode" | "rateLimited" | 
  * Why open sign-up's code was refused (2026-12-08): the 401's `fields[0].code`
  * (backend signup-requests.ts). A server that gives none is `invalidCode`.
  */
-export type SignupCodeRefusal = "codeWrong" | "codeExpired" | "codeReplaced" | "codeTooManyTries";
-const SIGNUP_REFUSALS: Record<string, SignupCodeRefusal> = {
-  wrong: "codeWrong",
-  expired: "codeExpired",
-  replaced: "codeReplaced",
-  tooManyTries: "codeTooManyTries",
-};
+export type SignupCodeRefusal = "signupCodeWrong" | "signupCodeExpired" | "signupCodeTooManyTries";
+const SIGNUP_REFUSALS: readonly SignupCodeRefusal[] = ["signupCodeWrong", "signupCodeExpired", "signupCodeTooManyTries"];
 /** What open sign-up's form can be refused for, beyond a login's: a field the server named (`422`). */
 export type SignupError = LoginError | { field: "firstName" | "lastName" | "email" | "password" | null; message: string };
 
@@ -542,7 +537,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error !== "invalidCredentials") return error;
         const fields = (body as { error?: { fields?: { path?: string; code?: string }[] | null } } | null)?.error?.fields;
         const reason = fields?.find((f) => f.path === "code")?.code;
-        return (reason && Object.prototype.hasOwnProperty.call(SIGNUP_REFUSALS, reason) && SIGNUP_REFUSALS[reason]) || "invalidCode";
+        return SIGNUP_REFUSALS.find((r) => r === reason) ?? "invalidCode";
       });
     },
     [signIn],

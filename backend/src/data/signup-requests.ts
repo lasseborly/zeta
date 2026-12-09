@@ -77,14 +77,15 @@ export async function supersedeBeyondNewest(
 }
 
 /**
- * The live requests this browser made for the address (its key's hash),
- * NEWEST FIRST and LOCKED for the rest of the transaction: the ones a typed
- * code is checked against. Another key's newer request supersedes these
- * (`supersedeRequests`), so somebody else's request — their password — leaves
- * them dead, never takes their place. Concurrent guesses queue on the rows, so
+ * EVERY request this browser made for the address (its key's hash) that is
+ * still kept — live, spent or superseded — NEWEST FIRST and LOCKED for the
+ * rest of the transaction. The live ones are what a typed code is checked
+ * against; the rest are there so the answer is read from the key's own rows
+ * alone, and does not change when another key's request supersedes them
+ * (routes/v1/signup-requests.ts). Concurrent guesses queue on the rows, so
  * "five wrong guesses spend them" is a cap (`lockLiveLoginCode`'s reason).
  */
-export async function lockRequests(
+export async function lockKeyRequests(
   ctx: DataContext,
   email: string,
   requestTokenHash: string,
@@ -92,29 +93,26 @@ export async function lockRequests(
   return ctx.tx
     .select()
     .from(signupRequests)
-    .where(and(eq(signupRequests.email, email), eq(signupRequests.requestTokenHash, requestTokenHash), live()))
+    .where(
+      and(
+        eq(signupRequests.email, email),
+        eq(signupRequests.requestTokenHash, requestTokenHash),
+        gt(signupRequests.expiresAt, sql`now()`),
+      ),
+    )
     .orderBy(desc(signupRequests.id))
     .for("update");
 }
 
 /**
- * Whether a request for the address from ANOTHER key came after this key's
- * newest one: another window or device asked since, and superseded this one.
- * Read from the requests alone — never from accounts.
+ * ONE NEW REQUEST PER ADDRESS AT A TIME, until the transaction ends. Without
+ * it two forms sent at once for the same address could each read "no live
+ * request with my key" and supersede only what was there before either
+ * insert, leaving both keys live. A transaction-scoped advisory lock on the
+ * address's hash: no row to lock exists yet, and it is released at commit.
  */
-export async function replacedByAnotherKey(
-  ctx: DataContext,
-  email: string,
-  requestTokenHash: string,
-): Promise<boolean> {
-  const rows = await ctx.tx.execute(sql`
-    SELECT 1 FROM signup_requests other
-     WHERE other.email = ${email}
-       AND other.request_token_hash <> ${requestTokenHash}
-       AND other.id > (SELECT max(mine.id) FROM signup_requests mine
-                        WHERE mine.email = ${email} AND mine.request_token_hash = ${requestTokenHash})
-     LIMIT 1`);
-  return (rows as unknown as unknown[]).length > 0;
+export async function lockAddress(ctx: DataContext, email: string): Promise<void> {
+  await ctx.tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`signup:${email}`}))`);
 }
 
 /** Wrong codes typed for the address since `since`, over all its requests: the per-address cap. */
