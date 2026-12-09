@@ -6,6 +6,7 @@ import {
   GROUPABLE_TYPE_IDS,
   NOTIFICATION_TYPES,
   notificationTypeName,
+  THETA_NAME,
   wireNameFor,
   type NotificationTypeName,
 } from "./types.ts";
@@ -583,6 +584,15 @@ export function renderNotification(input: RenderInput): RenderedNotification {
       break;
     }
 
+    /** Theta's staff's own sentence, under Theta's name, as an app's is under its. */
+    case "thetaMessage": {
+      const messageText = str(d["text"]) ?? "";
+      set("appName", THETA_NAME);
+      set("text", messageText);
+      text = m.appNotification(THETA_NAME, messageText);
+      break;
+    }
+
     case "directMessage":
       set("actorName", actorName);
       set("isGroupConversation", d["is_group"] === true);
@@ -790,7 +800,7 @@ export function notificationHref(input: {
    * on Theta — checked when it was written (`modules/interop/apps/notify.ts`).
    * First, because it is the only arm whose address is not Theta's to build.
    */
-  if (type === "appNotification") {
+  if (type === "appNotification" || type === "thetaMessage") {
     const href = str(d["href"]);
     if (href) return href;
   }

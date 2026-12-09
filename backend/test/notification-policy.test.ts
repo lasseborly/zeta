@@ -90,6 +90,7 @@ describe("the type registry", () => {
       contentRemovedByTheta: 1035,
       groupContentRemovedByTheta: 1036,
       contentReportResolved: 1037,
+      thetaMessage: 1038,
     });
   });
 
