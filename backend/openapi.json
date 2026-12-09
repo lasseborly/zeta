@@ -12661,7 +12661,8 @@
           "event_post",
           "content_removed_by_theta",
           "group_content_removed_by_theta",
-          "content_report_resolved"
+          "content_report_resolved",
+          "theta_message"
         ],
         "x-theta-open-enum": true
       },

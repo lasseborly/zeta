@@ -232,7 +232,22 @@ export const NOTIFICATION_TYPES = {
    * or not; never the staff's note. Bell only, like `groupReportResolved`.
    */
   contentReportResolved: 1037,
+  /**
+   * A MESSAGE FROM THETA: a sentence Theta's staff wrote (at most 200
+   * characters) and a path on Theta to open, sent to a list of people from a
+   * one-off tool (`tools/theta-message.ts`, `modules/notifications/
+   * theta-message.ts`). Shown under Theta's name and logo, as a connected app's
+   * message is under the app's. No actor, no group. Bell and push, never
+   * mailed, and behind the `activity` switch like `appNotification`.
+   */
+  thetaMessage: 1038,
 } as const satisfies Record<string, number>;
+
+/** The name a `thetaMessage` is shown under, in every language. */
+export const THETA_NAME = "Theta";
+
+/** The logo it is shown with: the app icon, a path the web app serves. */
+export const THETA_LOGO_PATH = "/icon-192.png";
 
 export type NotificationTypeName = keyof typeof NOTIFICATION_TYPES;
 export type NotificationTypeId =
@@ -333,6 +348,7 @@ export const WIRE_NAMES: Record<NotificationTypeName, string> = {
   contentRemovedByTheta: "content_removed_by_theta",
   groupContentRemovedByTheta: "group_content_removed_by_theta",
   contentReportResolved: "content_report_resolved",
+  thetaMessage: "theta_message",
 };
 
 /**
@@ -441,6 +457,8 @@ export const BELL_TYPES: readonly NotificationTypeName[] = [
   "membershipSuspensionEnded",
   // Contracts §4: a connected app's own sentence. The bell is where it lives.
   "appNotification",
+  // Theta's own message, like a connected app's.
+  "thetaMessage",
   // OSO-1228: a grant to you, like `membershipApproved`.
   "eventEditorAdded",
   // Invite-only events: a request is something an editor has to act on, and
@@ -736,6 +754,7 @@ export const PREFERENCE_GROUP: Partial<
   mediaFailed: "activity",
   inviteeJoined: "invites",
   appNotification: "activity",
+  thetaMessage: "activity",
 };
 
 /**
