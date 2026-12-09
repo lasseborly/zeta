@@ -2,8 +2,8 @@ import { defineMessages } from "../core";
 
 /**
  * "Inviter til Theta" on the web (OSO-1015): a member's own invitation links.
- * The app's screen says the same (mobile/src/i18n/messages/invites.ts); the
- * web copies where the app shares.
+ * The web's alone: the app has no screen for it since 2026-12-08, and opens
+ * this page.
  */
 export default defineMessages({
   da: {

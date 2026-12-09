@@ -250,6 +250,8 @@ export const contentReports = pgTable(
     snapshotBodyHtml: text(),
     /** Which removal closed the report; NULL while pending and when dismissed. */
     outcome: text().$type<"hidden" | "deleted">(),
+    /** When the operator's morning mail covered it (drizzle/0190); NULL until then. */
+    operatorAlertedAt: ts(),
     ...timestamps,
   },
   (t) => [

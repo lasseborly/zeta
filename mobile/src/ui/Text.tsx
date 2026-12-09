@@ -152,8 +152,9 @@ export function interFace(weight?: TextStyle["fontWeight"], italic = false, bold
 }
 
 /**
- * The web's display face (globals.css: `h1`, the wordmark, avatar initials):
- * Neureal, one weight. Pinned like `FACES` so iOS keeps the named file.
+ * The web's display face (the wordmark, the login's pitch): Neureal, one
+ * weight. Page headings left it for Inter Semi Bold on 2026-12-08
+ * (`PAGE_TITLE`). Pinned like `FACES` so iOS keeps the named file.
  * A build without Neureal (it is not in the public repo; app.config.js) says
  * so in `extra.displayFont`, and gets Inter.
  */
@@ -162,11 +163,20 @@ const DISPLAY_FAMILY: string =
 export const DISPLAY: TextStyle = Object.freeze({ fontFamily: DISPLAY_FAMILY, fontWeight: "normal", fontStyle: "normal" });
 
 /**
- * A native stack header's title: the page titles' display face (PageHeader),
- * a step smaller — every header, so a pushed page's title (Administration,
- * Indstillinger, a group) reads as the tabs' own do (Thea, 2026-10-07).
+ * A PAGE'S HEADING — the web's `PAGE_TITLE` (components/ui/PageHeader.tsx) at a
+ * phone's width: Inter Semi Bold 20/28, -0.02em (2026-12-08; it was Neureal 24).
+ * Figma's "Heading/Page small". Drawn through `Text`, so Ekstra tydelig tekst
+ * takes it to Bold.
  */
-export const HEADER_TITLE = Object.freeze({ fontFamily: DISPLAY_FAMILY, fontSize: 20 });
+export const PAGE_TITLE: TextStyle = Object.freeze({ fontSize: 20, lineHeight: 28, fontWeight: "600", letterSpacing: -0.4 });
+
+/**
+ * A native stack header's title: the page titles' face and size (`PAGE_TITLE`)
+ * — every header, so a pushed page's title (Administration, Indstillinger, a
+ * group) reads as the tabs' own do (Thea, 2026-10-07). The system draws it, not
+ * `Text`, so it names its file: Inter Semi Bold, whatever Udseende says.
+ */
+export const HEADER_TITLE = Object.freeze({ fontFamily: "Inter-SemiBold", fontWeight: "normal" as const, fontSize: 20, letterSpacing: -0.4 });
 
 /** RN's own size for a Text that names none. */
 const DEFAULT_SIZE = 14;

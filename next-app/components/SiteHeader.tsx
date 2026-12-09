@@ -27,7 +27,7 @@ import { Avatar } from "./ui/Avatar";
 import { OverlayScrollArea, PANEL_INSET } from "./ui/OverlayScrollArea";
 import { DropdownHeader } from "./ui/DropdownHeader";
 import { HEADER_ICON_NOT_READY_CLASS, headerAvatarButtonClass, headerAvatarRingClass, headerIconClass } from "./ui/headerIcon";
-import { ADMIN_PATH, BellIcon, BulbIcon, INVITE_PATHS, MenuIcon, SearchIcon, MessagesIcon } from "./HeaderIcons";
+import { ADMIN_PATH, BellIcon, BulbIcon, CROWN_GLYPH, INVITE_PATHS, MenuIcon, SearchIcon, MessagesIcon } from "./HeaderIcons";
 import { useShownPathname } from "./NavigationPendingContext";
 import { NOT_READY_CLASS, READY_IN_CLASS, READY_TRANSITION_CLASS } from "./ui/notReady";
 import { NotificationFace } from "./NotificationFace";
@@ -45,7 +45,8 @@ import common from "@/lib/i18n/messages/common";
 import authMessages from "@/lib/i18n/messages/auth";
 import { loginHref, signUpHref } from "@/lib/loginHref";
 import { Button } from "@/components/ui/Button";
-import feedbackMessages from "@/lib/i18n/messages/cFeedback";
+import feedbackFaqMessages from "@/lib/i18n/messages/feedbackFaq";
+import { FEEDBACK_FAQ_PATH } from "@/lib/feedbackFaq";
 import inviterMessages from "@/lib/i18n/messages/inviter";
 import { SideMenu } from "@/components/SideMenu";
 import { Loader } from "@/components/ui/Loading";
@@ -146,6 +147,12 @@ export function SiteHeader() {
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useDismissable<HTMLDivElement>(dropdownOpen, () => setDropdownOpen(false), {
     returnFocus: avatarButtonRef,
+  });
+
+  const [bulbOpen, setBulbOpen] = useState(false);
+  const bulbButtonRef = useRef<HTMLButtonElement>(null);
+  const bulbRef = useDismissable<HTMLDivElement>(bulbOpen, () => setBulbOpen(false), {
+    returnFocus: bulbButtonRef,
   });
 
   const [notifOpen, setNotifOpen] = useState(false);
@@ -255,7 +262,7 @@ export function SiteHeader() {
   const logout = useLogout();
   const { data: me } = useMe();
   const { openFeedback, feedbackAvailable } = useFeedback();
-  const tf = useT(feedbackMessages);
+  const tff = useT(feedbackFaqMessages);
   const tSearch = useT(searchMessages);
   const ti = useT(inviterMessages);
   const [searchQuery, setSearchQuery] = useState("");
@@ -792,18 +799,53 @@ export function SiteHeader() {
               )}
             </div>
 
-            {/* GIV FEEDBACK: the bulb beside the bell, on every page and at
-                every width — its one door on the web. */}
+            {/* FEEDBACK: the bulb beside the bell, on every page and at every
+                width. A menu of two: Greatest hits, the answers to what is
+                written most often, first, so they are seen before Tilføj
+                (the feedback dialog) writes the same once more. */}
             {feedbackAvailable && (
-              <button
-                type="button"
-                onClick={() => openFeedback()}
-                aria-label={tf.giveFeedback}
-                title={tf.giveFeedback}
-                className={`flex native:hidden p-2.5 lg:p-2 ${headerIconClass(false)} rounded-lg`}
-              >
-                <BulbIcon />
-              </button>
+              <div className="relative native:hidden" ref={bulbRef}>
+                <button
+                  type="button"
+                  ref={bulbButtonRef}
+                  onClick={() => setBulbOpen((open) => !open)}
+                  aria-label={tff.menu}
+                  title={tff.menu}
+                  aria-haspopup="menu"
+                  aria-expanded={bulbOpen}
+                  aria-controls="feedbackmenu"
+                  className={`flex p-2.5 lg:p-2 ${headerIconClass(bulbOpen)} rounded-lg`}
+                >
+                  <BulbIcon />
+                </button>
+                {bulbOpen && (
+                  <div id="feedbackmenu" className="absolute right-0 top-full mt-1 w-56 bg-surface rounded-xl border border-border shadow-lg overflow-hidden z-50">
+                    <DropdownHeader title={tff.menu} />
+                    <Link
+                      href={FEEDBACK_FAQ_PATH}
+                      onClick={() => setBulbOpen(false)}
+                      aria-current={pathname === FEEDBACK_FAQ_PATH ? "page" : undefined}
+                      className={MENU_ROW}
+                    >
+                      <MenuRowIcon>{CROWN_GLYPH}</MenuRowIcon>
+                      {tff.title}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBulbOpen(false);
+                        openFeedback();
+                      }}
+                      className={`w-full text-left ${MENU_ROW}`}
+                    >
+                      <MenuRowIcon>
+                        <path d="M12 5v14M5 12h14" />
+                      </MenuRowIcon>
+                      {tff.add}
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
 
             {/* Inside the app the dock's last tab is the avatar, so this one
