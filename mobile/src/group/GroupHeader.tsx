@@ -29,7 +29,7 @@ import { SheetDivider, SheetRow, SheetRows, SheetTitle } from "../ui/SheetRow";
 import { DISPLAY, Text } from "../ui/Text";
 import { useLook } from "../settings/appearance";
 import { GroupNotificationsSheet } from "./GroupNotifications";
-import { useSettingsPush } from "../settings/hooks";
+import { useNotificationPrefs, useSettingsPush } from "../settings/hooks";
 import { useFacepile, useMembershipRefresh } from "./hooks";
 import { groupPath, listNames, nearestAncestor, spokenPath } from "./subgroups";
 import { aroundPath } from "../../../next-app/lib/groupAncestry";
@@ -173,6 +173,11 @@ export function GroupHeader({
   // OSO-1527: the "⋯" beside Bliv medlem.
   const [more, setMore] = useState(false);
   const [notifications, setNotifications] = useState(false);
+  // A member's notification switches are read with the card, as the bell
+  // read them: read on the tap, the drawer rose with its title alone and
+  // jumped to full height when they came. Kept 5 minutes, as on the web: the
+  // card mounts again on every tab.
+  useNotificationPrefs({ enabled: isMember, staleTime: 5 * 60_000 });
   const push = useSettingsPush();
   const refresh = useMembershipRefresh(slug, routeRef);
   const tv = useT(verificationMessages);
