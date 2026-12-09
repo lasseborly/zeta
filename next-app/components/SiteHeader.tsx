@@ -65,17 +65,19 @@ import { ThetaMark } from "./ThetaMark";
  * The bar's "Log ind" is no loss either: `InviteLinkClient` already handles
  * the signed-in and the has-an-account reader inside the card.
  *
- * EXCEPT A GROUP INVITATION (2026-12-02): with open sign-up, a personal group
- * invitation and an open group link stand under the bar, which says who you
+ * EXCEPT AN INVITATION (2026-12-02): with open sign-up, a personal group
+ * invitation, an open group link and a member's personal link stand under the bar, which says who you
  * are signed in as, or offers "Opret konto" and "Log ind" (`InvitationLanding`).
  */
 const HIDDEN_PATHS = ["/login", "/adgang", "/tilmelding", "/invitationer", "/u/activate-account", "/u/password-reset"];
 
 /**
- * `/invitationer/{token}` and `/invitationer/link/{token}`: a group's invitation, with the bar.
- * And `/invitationer/samtale/{token}`, a group conversation's (OSO-1713).
+ * `/invitationer/{token}`, `/invitationer/link/{token}`, a group conversation's
+ * `/invitationer/samtale/{token}` (OSO-1713) and, since "Inviter en ven"
+ * (2026-12-04), a member's personal link `/invitationer/personlig/{token}`:
+ * an invitation, with the bar.
  */
-const GROUP_INVITATION = /^\/invitationer\/(?:link\/|samtale\/)?(?!personlig\/|messenger\/|link\/?$|samtale\/?$)[^/]+\/?$/;
+const GROUP_INVITATION = /^\/invitationer\/(?:link\/|samtale\/|personlig\/)?(?!personlig\/|messenger\/|link\/?$|samtale\/?$)[^/]+\/?$/;
 
 /** A guest's "Opret konto" and "Log ind": back to this page, and an invitation's own sign-up on one (`lib/loginHref`). */
 function guestHrefs(pathname: string): { signIn: string; signUp: string } {
