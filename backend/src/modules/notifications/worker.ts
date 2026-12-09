@@ -201,7 +201,10 @@ export class PgBossQueue implements JobQueue {
     this.#instance = instance;
     this.sendInTx = options.inTx
       ? async (ctx, queue, data, sendOpts = {}) =>
-          (await instance.send(queue, data, { ...sendOptions(sendOpts), db: transactionDb(ctx.tx) })) != null
+          (await instance.send(queue, data, {
+            ...sendOptions(withSingletonKey(queue, data, sendOpts)),
+            db: transactionDb(ctx.tx),
+          })) != null
       : async (ctx, queue, data, sendOpts) => {
           const queued = afterCommit(ctx.tx, async () => void (await this.send(queue, data, sendOpts)));
           if (!queued) {
@@ -219,7 +222,7 @@ export class PgBossQueue implements JobQueue {
     options: EnqueueOptions = {},
   ): Promise<boolean> {
     // pg-boss answers null for a send its singleton rules dropped.
-    return (await this.#instance.send(queue, data, sendOptions(options))) != null;
+    return (await this.#instance.send(queue, data, sendOptions(withSingletonKey(queue, data, options)))) != null;
   }
 
   /**
@@ -238,6 +241,9 @@ export class PgBossQueue implements JobQueue {
       items.map((data) => ({
         name: queue,
         data,
+        // A duplicate key is skipped by the INSERT's ON CONFLICT DO NOTHING,
+        // and the rest of the statement still lands.
+        ...(SINGLETON_KEYS[queue] ? { singletonKey: SINGLETON_KEYS[queue](data) } : {}),
         // `insert` reads a string not ending in `Z` as an interval from now.
         ...(options.startAfterSeconds
           ? { startAfter: `${options.startAfterSeconds} seconds` }
@@ -294,12 +300,11 @@ export class PgBossQueue implements JobQueue {
  */
 const MAIL_POOL: PoolOptions = { concurrency: 1, idleMs: 1_000, timeoutMs: 5 * 60_000 };
 /**
- * `theta.email` RUNS TEN AT ONCE, one per member at a time. Every queued
- * notification schedules its own job (service.ts, the window comment), so an
- * evening of @alle posts leaves a member dozens of jobs of which one sends and
- * the rest find nothing due. Serial, each of those no-ops cost a database round
- * trip in turn, and on 2026-12-08 the queue fell half a day behind: real mail
- * waited behind hundreds of thousands of empty runs.
+ * THE NOTIFICATION MAIL RUNS TEN AT ONCE, one per member at a time, on both
+ * its queues. On 2026-12-08 the old `theta.email`, one job per notification
+ * and worked serially, fell half a day behind on runs that found nothing due.
+ * `theta.email-flush` keeps one waiting job per member instead (service.ts
+ * `scheduleEmailFlush`); ten in flight is what drains the old queue's backlog.
  *
  * Keyed by member, because `takeEmailBatchForJob` takes a per-member advisory
  * lock: two runs for one member side by side would only hold two connections
@@ -368,6 +373,7 @@ export const WORK_OPTIONS: Partial<Record<QueueName, PgBoss.WorkOptions>> = {
 export const POOLS: Partial<Record<QueueName, PoolOptions>> = {
   [QUEUES.push]: { concurrency: 20, idleMs: 250, timeoutMs: 60_000 },
   [QUEUES.mail]: TRANSACTIONAL_MAIL_POOL,
+  [QUEUES.emailFlush]: EMAIL_POOL,
   [QUEUES.email]: EMAIL_POOL,
   // OSO-1442: one per member who read something, so a busy @alle's reads
   // would queue for half an hour on pg-boss's one-job-per-poll loop.
@@ -395,7 +401,30 @@ export const POOLS: Partial<Record<QueueName, PoolOptions>> = {
  */
 export const QUEUE_OPTIONS: Partial<Record<QueueName, Omit<PgBoss.Queue, "name">>> = {
   [QUEUES.bunnyMigration]: { policy: "exclusive" },
+  // `short`: unique among the queue's WAITING jobs only. A member whose flush
+  // is already running can still get the next one queued behind it.
+  [QUEUES.emailFlush]: { policy: "short" },
 };
+
+/**
+ * THE SINGLETON KEY OF EVERY JOB ON A QUEUE, from its data. Set by
+ * `PgBossQueue` on every send to that queue, so no caller can leave it off: a
+ * job without one on a `short` queue is keyed '' and would be the only job
+ * the whole queue could have waiting.
+ */
+export const SINGLETON_KEYS: Partial<Record<QueueName, (data: Record<string, unknown>) => string>> = {
+  [QUEUES.emailFlush]: (data) => String(data.userId),
+};
+
+/** `options` with the queue's own singleton key, when it has one. */
+function withSingletonKey(
+  queue: QueueName,
+  data: Record<string, unknown>,
+  options: EnqueueOptions = {},
+): EnqueueOptions {
+  const key = SINGLETON_KEYS[queue];
+  return key ? { ...options, singletonKey: key(data) } : options;
+}
 
 /**
  * QUEUES THE MEMBERS' WORKER NEVER TOUCHES. Each is worked by a process of its

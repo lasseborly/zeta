@@ -48,7 +48,20 @@ export const QUEUES = {
    * (OSO-1442, `badge-sync.ts`). Debounced per user, so a run of reads is one push.
    */
   badgeSync: "theta.badge-sync",
-  /** Flush one user's bundled notification email. */
+  /**
+   * Flush one user's bundled notification email: AT MOST ONE WAITING JOB PER
+   * MEMBER. The queue's pg-boss policy is `short` with the member as the
+   * singleton key (`QUEUE_OPTIONS` and `SINGLETON_KEYS`, worker.ts), so a send
+   * while the member already has a job waiting is dropped in the INSERT
+   * itself. The window comment in service.ts says why one job is enough.
+   */
+  emailFlush: "theta.email-flush",
+  /**
+   * The same job, ONE PER NOTIFICATION: what `emailFlush` replaced
+   * (2026-12-09). Nothing sends to it any more; it is still worked, by the
+   * same handler, so the jobs queued before the switch run. Delete it once
+   * it is empty in production.
+   */
   email: "theta.email",
   /**
    * Deliver ONE already-composed message — see src/modules/mail/outbox.ts.

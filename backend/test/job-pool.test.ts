@@ -58,6 +58,7 @@ beforeAll(async () => {
   await boss.createQueue(queue);
   await boss.createQueue(QUEUES.mail);
   await boss.createQueue(QUEUES.email);
+  await boss.createQueue(QUEUES.emailFlush, QUEUE_OPTIONS[QUEUES.emailFlush]);
   await boss.createQueue(QUEUES.transcode);
   await boss.createQueue(QUEUES.bunnyMigration, QUEUE_OPTIONS[QUEUES.bunnyMigration]);
 }, 60_000);
@@ -146,6 +147,42 @@ describe("sendMany", () => {
     expect(jobs.map((j) => j.data.i).sort()).toEqual([0, 1, 2]);
     const one = await boss.getJobById(queue, jobs[0]!.id);
     expect(one?.retryLimit).toBe(3);
+  });
+});
+
+/**
+ * ONE WAITING FLUSH PER MEMBER (service.ts `scheduleEmailFlush`). Against the
+ * real pg-boss, because the guarantee is its `short` policy's unique index,
+ * keyed by `PgBossQueue` from the job's data.
+ */
+describe("the email-flush queue", () => {
+  const flush = QUEUES.emailFlush;
+  const waiting = async () =>
+    (
+      await admin.unsafe<{ key: string }[]>(
+        `SELECT singleton_key AS key FROM ${schema}.job WHERE name = $1 AND state = 'created' ORDER BY 1`,
+        [flush],
+      )
+    ).map((r) => r.key);
+
+  it("keeps one waiting job per member, whichever way it is sent", async () => {
+    const q = new PgBossQueue(boss);
+    expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 3600 })).toBe(true);
+    expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 3600 })).toBe(false);
+    // A fan-out: member 7 already waits, member 8 twice in one statement.
+    await q.sendMany(flush, [{ userId: 7 }, { userId: 8 }, { userId: 8 }], { startAfterSeconds: 3600 });
+    expect(await waiting()).toEqual(["7", "8"]);
+  });
+
+  it("queues the next one while a member's flush is running", async () => {
+    const q = new PgBossQueue(boss);
+    await q.send(flush, { userId: 7 });
+    const [running] = await boss.fetch(flush);
+    expect(running).toBeDefined();
+    expect(await waiting()).toEqual([]);
+    // The come-back from inside the run, or a notification after its take.
+    expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 65 })).toBe(true);
+    expect(await waiting()).toEqual(["7"]);
   });
 });
 

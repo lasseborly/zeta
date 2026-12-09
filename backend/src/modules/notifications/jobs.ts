@@ -782,15 +782,24 @@ export async function runEmailJob(
   data: { userId: number },
 ): Promise<EmailJobResult> {
   const nothing: EmailJobResult = { queued: 0, mailed: 0, dropped: 0 };
+  // Always onto `emailFlush`, also from a run of the old per-notification
+  // queue. This run is active, so its own job does not hold the slot; a job
+  // already waiting for the member does, and this one is then dropped: that
+  // job runs no later than this one would have needed (the window comment).
   const comeBackIn = (seconds: number) =>
-    enqueue(QUEUES.email, { userId: data.userId }, { startAfterSeconds: seconds });
+    enqueue(QUEUES.emailFlush, { userId: data.userId }, { startAfterSeconds: seconds });
 
-  const { taken: batch, gaveUp } = await notificationsRepo.withSystemData((ctx) =>
+  const { taken: batch, gaveUp, nextDueInSeconds } = await notificationsRepo.withSystemData((ctx) =>
     notificationsRepo.takeEmailBatchForJob(ctx, data.userId, EMAIL_DELAY_MINUTES),
   );
   // Reported here, after the take has committed the close.
   if (gaveUp) reportEmailBatchGivenUp(gaveUp.batchId, data.userId, gaveUp.reason);
-  if (batch == null) return nothing;
+  if (batch == null) {
+    // Rows queued while this run was waiting had their own sends dropped for
+    // it, and none is due yet: the run that sends them is this one's to queue.
+    if (nextDueInSeconds != null) await comeBackIn(nextDueInSeconds + 5);
+    return nothing;
+  }
   if ("busyForSeconds" in batch) {
     // Another run holds the member's bundle, or its next attempt is not due.
     // Usually somebody is already coming for it; if that somebody died, the
@@ -801,8 +810,9 @@ export async function runEmailJob(
   // This run may have been the only job of something queued since the bundle
   // was first taken, and it is spending itself on the bundle: one comes back
   // for the rest, an hour after this mail at the earliest.
-  // Best effort: failing it must not cost the bundle this attempt, and those
-  // rows are usually covered by their own jobs anyway.
+  // Best effort: failing it must not cost the bundle this attempt. Those rows
+  // are then picked up after the member's next notification, whose send finds
+  // no job waiting.
   if (batch.leavesQueued) {
     await comeBackIn(EMAIL_DELAY_MINUTES * 60).catch((error) => {
       // eslint-disable-next-line no-console
@@ -910,7 +920,7 @@ function reportEmailBatchGivenUp(batchId: number, userId: number, reason: string
   if (cause === undefined) console.error(line);
   // eslint-disable-next-line no-console
   else console.error(line, cause);
-  reportError(cause ?? new Error(line), { where: `job:${QUEUES.email}` });
+  reportError(cause ?? new Error(line), { where: `job:${QUEUES.emailFlush}` });
 }
 
 /**
@@ -2493,6 +2503,7 @@ export const HANDLERS: Record<
   [QUEUES.pushSummarySend]: (data) =>
     runPushSummarySendJob(data as unknown as PushSummarySendJobData),
   [QUEUES.badgeSync]: (data) => runBadgeSyncJob(data as unknown as { userId: number }),
+  [QUEUES.emailFlush]: (data) => runEmailJob(data as unknown as { userId: number }),
   [QUEUES.email]: (data) => runEmailJob(data as unknown as { userId: number }),
   [QUEUES.mail]: (data) => runMailJob(data),
   [QUEUES.digest]: () => runDigestJob(),

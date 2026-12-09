@@ -2986,6 +2986,13 @@ export async function takeEmailBatchForJob(
   taken: EmailBatch | { busyForSeconds: number } | null;
   /** An earlier bundle this take closed unsent. Committed with it; the caller reports it. */
   gaveUp: { batchId: number; reason: "send_interrupted" | "attempts_exhausted" } | null;
+  /**
+   * Nothing taken but rows still queued, none of them due: the seconds until
+   * the oldest is. The caller queues the next run for then, because the job
+   * those rows' own sends would have made may have been dropped for this one
+   * (`QUEUES.emailFlush`). Absent when nothing is queued.
+   */
+  nextDueInSeconds?: number;
 }> {
   // One take per user at a time, and the lock the previous build's claim takes
   // too. Without it two runs racing on replicas both see the due row in their
@@ -3058,7 +3065,21 @@ export async function takeEmailBatchForJob(
       ),
     )
     .returning({ notificationId: pendingNotificationEmails.notificationId });
-  if (claimed.length === 0) return { taken: null, gaveUp };
+  if (claimed.length === 0) {
+    const [oldest] = await ctx.tx
+      .select({
+        // NULL when nothing is queued (min() of no rows); kept NULL here,
+        // where `greatest(0, …)` would make it 0 and a run that loops.
+        dueInSeconds: sql<number | null>`ceil(extract(epoch FROM
+          min(${pendingNotificationEmails.createdAt}) + make_interval(mins => ${minAgeMinutes}) - now()))::int`,
+      })
+      .from(pendingNotificationEmails)
+      .where(eq(pendingNotificationEmails.userId, userId));
+    const dueIn = oldest?.dueInSeconds;
+    return dueIn == null
+      ? { taken: null, gaveUp }
+      : { taken: null, gaveUp, nextDueInSeconds: Math.max(0, dueIn) };
+  }
 
   const [created] = await ctx.tx
     .insert(notificationEmailBatches)
