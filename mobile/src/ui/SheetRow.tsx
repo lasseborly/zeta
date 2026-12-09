@@ -73,6 +73,12 @@ export function SheetRow({ icon, label, destructive, onPress }: { icon: SheetIco
   );
 }
 
+/** A line between a drawer's rows: the way out (Forlad gruppen) set apart from the rest (OSO-1818). */
+export function SheetDivider() {
+  const t = useTheme();
+  return <View accessible={false} style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border, marginVertical: 4, marginHorizontal: 12 }} />;
+}
+
 const styles = StyleSheet.create({
   rows: { paddingHorizontal: 8, paddingBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52, paddingHorizontal: 12, borderRadius: 12 },
