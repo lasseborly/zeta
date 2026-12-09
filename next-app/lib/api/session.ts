@@ -358,6 +358,8 @@ export async function requestSignup(input: {
   lastName: string;
   email: string;
   password: string;
+  /** The key an earlier 202 gave this browser: its earlier codes keep working, and the same key comes back. */
+  request?: string;
 }): Promise<string> {
   return dataOf<{ request: string }>(await thetaApi.http.POST("/signup-requests", { body: input })).request;
 }
@@ -365,7 +367,8 @@ export async function requestSignup(input: {
 /**
  * Open sign-up, step two: the code from the mail. Makes the account (or signs
  * an existing one in) and answers the session. Every refusal is one `401
- * invalidCredentials`, on purpose.
+ * invalidCredentials`, on purpose; its `fields[0].code` says why (`wrong`,
+ * `expired`, `replaced`, `tooManyTries`).
  */
 export async function redeemSignupCode(email: string, code: string, request: string): Promise<Me> {
   return dataOf<AuthenticatedSession>(
