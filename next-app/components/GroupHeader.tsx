@@ -21,6 +21,7 @@ import { Button } from "./ui/Button";
 import { ActionMenu, ActionMenuItem, ActionMenuNote, ActionMenuSeparator } from "./ui/ActionMenu";
 import { SendPostDialog } from "./SendPostDialog";
 import { usePageOrDialog } from "@/lib/hooks/usePageOrDialog";
+import { useNotificationPreferences } from "@/lib/hooks/useNotificationPreferences";
 import { sendAsMessageHref } from "@/lib/shareMessage";
 import { cn } from "./ui/cn";
 import { useLeaveGroupFlow } from "./LeaveGroupFlow";
@@ -657,6 +658,9 @@ function MembershipButton({ group }: { group: Group }) {
   // OSO-1527: a member reports the group from here, so members get no extra button.
   const report = useGroupReport(group.id);
   const [notifications, setNotifications] = useState(false);
+  // The switches are read with the button, as the bell read them: read on
+  // the click, the dialog opened with a loading circle and grew when they came.
+  useNotificationPreferences();
   return (
     // With Inviter, it shares the phone's row with it (`flex-1`); at `lg` it is its own width.
     <div className="relative flex-1 lg:flex-none">
