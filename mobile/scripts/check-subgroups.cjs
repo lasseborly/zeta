@@ -145,9 +145,9 @@ eq(M.da.whoMembers(null), "Medlemmer af overgruppen", "plan 3.1: the parent is n
 eq(M.da.whoMembersHelp, "De kan finde gruppen, læse med og blive medlem.");
 eq(M.da.whoMembersApproval("Horne Land"), "Medlemmer af Horne Land, efter godkendelse");
 eq(M.da.whoMembersApprovalHelp, "De kan finde gruppen og anmode om at blive medlem. Kun medlemmer kan læse med.");
-eq(M.da.whoEveryone, "Alle på Theta");
+eq(M.da.whoEveryone, "Alle på Zeta");
 eq(M.da.whoEveryoneHelp, "Alle kan finde gruppen i Udforsk, læse med og blive medlem.");
-eq(M.da.whoEveryoneApproval, "Alle på Theta, efter godkendelse");
+eq(M.da.whoEveryoneApproval, "Alle på Zeta, efter godkendelse");
 eq(M.da.whoEveryoneApprovalHelp, "Alle kan finde gruppen og anmode om at blive medlem. Kun medlemmer kan læse med.");
 eq(M.da.whoInvited, "Kun inviterede");
 eq(M.da.whoInvitedHelp, "Gruppen er skjult. Man kommer kun ind med en invitation.");
@@ -177,7 +177,9 @@ for (const lang of ["da", "en", "kl"]) {
   const a = M[lang];
   const w = W[lang];
   const same = (mine, web, what) => eq(mine, web, `${lang}: ${what} differs from the web`);
-  for (const key of ["whoLegend", "whoMembersHelp", "whoMembersApprovalHelp", "whoEveryone", "whoEveryoneHelp", "whoEveryoneApproval", "whoEveryoneApprovalHelp", "whoInvited", "whoInvitedHelp"]) {
+  // The fork rebranded the app to Zeta but not the web, so the two keys that
+  // name the product ("Alle på Zeta") no longer match the web's copy.
+  for (const key of ["whoLegend", "whoMembersHelp", "whoMembersApprovalHelp", "whoEveryoneHelp", "whoEveryoneApprovalHelp", "whoInvited", "whoInvitedHelp"]) {
     same(a[key], w[key], key);
   }
   for (const parent of [P, null]) {
