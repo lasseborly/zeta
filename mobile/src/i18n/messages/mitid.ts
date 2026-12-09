@@ -29,7 +29,7 @@ export default defineMessages({
     // Android: Zeta came back in front with the MitID tab still open behind it (mitid.ts `promptStillOpen`).
     stillOpenTitle: "MitID er ikke gjort færdig",
     stillOpenBody:
-      "MitID-vinduet blev lukket, før du var færdig, så du må starte forfra. Når du har godkendt i MitID-appen, så vent, til du bliver sendt tilbage. Åbner du selv Theta, lukker MitID-vinduet.",
+      "MitID-vinduet blev lukket, før du var færdig, så du må starte forfra. Når du har godkendt i MitID-appen, så vent, til du bliver sendt tilbage. Åbner du selv Zeta, lukker MitID-vinduet.",
     startOver: "Start forfra",
     // Next to the MitID buttons until the Android fix is in the store build (MitidTrouble.tsx).
     troubleTitle: "Driller MitID?",
@@ -58,7 +58,7 @@ export default defineMessages({
     flowExpired: "Your MitID session has expired. Please try again.",
     stillOpenTitle: "MitID isn't finished",
     stillOpenBody:
-      "The MitID window closed before you were done, so you need to start over. After approving in the MitID app, wait until you are sent back. If you open Theta yourself, the MitID window closes.",
+      "The MitID window closed before you were done, so you need to start over. After approving in the MitID app, wait until you are sent back. If you open Zeta yourself, the MitID window closes.",
     startOver: "Start over",
     troubleTitle: "Trouble with MitID?",
     troubleBody:
