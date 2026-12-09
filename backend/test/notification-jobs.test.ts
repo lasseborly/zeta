@@ -17,6 +17,7 @@ import {
   runBroadcastFanoutJob,
   runDigestForUser,
   runDigestJob,
+  runEmailFlushSweepJob,
   runEmailJob,
   runEventReminderJob,
   runExpireTempBansJob,
@@ -1918,6 +1919,27 @@ describe("email job", () => {
     // A minute left, plus the five seconds every come-back adds.
     expect(delay).toBeGreaterThanOrEqual(60);
     expect(delay).toBeLessThanOrEqual(66);
+  });
+
+  /**
+   * THE BACKSTOP for a flush that was never queued (a send after the commit
+   * that failed): members with a row past its hour get one, due now. Rows not
+   * yet due, and rows older than the sweep's window, are left alone.
+   */
+  it("sweeps up members whose due rows have no flush coming, within its window", async () => {
+    const swept = () =>
+      queue.jobs
+        .filter((j) => j.queue === QUEUES.emailFlush && j.data.userId === alice.id)
+        .map((j) => j.options?.startAfterSeconds);
+
+    await queueNotification(false, 30);
+    await queueNotification(false, 7 * 60);
+    await runEmailFlushSweepJob();
+    expect(swept()).toEqual([]);
+
+    await queueNotification(false, 61);
+    await runEmailFlushSweepJob();
+    expect(swept()).toEqual([undefined]);
   });
 
   /**

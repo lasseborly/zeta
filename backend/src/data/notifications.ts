@@ -2953,8 +2953,9 @@ export const EMAIL_BATCH_RETENTION_DAYS = 30;
  * TAKE one user's bundle to send, or say there is none (OSO-1616 #14).
  *
  * A NEW bundle is the user's whole queue, if and only if its OLDEST row has
- * waited `minAgeMinutes`; otherwise nothing is taken, that row's own job is
- * still coming. Everything queued is taken, young rows included: the email is
+ * waited `minAgeMinutes`; otherwise nothing is taken, and `nextDueInSeconds`
+ * says when it will be: the caller queues the run for then, because that
+ * row's own send may have been dropped for this run (`QUEUES.emailFlush`). Everything queued is taken, young rows included: the email is
  * about what is waiting NOW, and the next one can then only be triggered by a
  * row queued after this one, an hour later at the earliest.
  *
@@ -2972,8 +2973,8 @@ export const EMAIL_BATCH_RETENTION_DAYS = 30;
  *     (`attempts_exhausted`), so a bundle that cannot be built does not hold
  *     up the user's later mail;
  *   - otherwise it is taken again, AS IT WAS. What has been queued since
- *     stays queued, with its own job an hour after it: folded in, it would be
- *     lost with a bundle that fails.
+ *     stays queued (`leavesQueued`), and the caller queues a run for it an
+ *     hour on: folded in, it would be lost with a bundle that fails.
  *
  * The queue row no longer copies `notification_type`/`data` (quirk Q9): it is a
  * real foreign key now, so the copy could only ever disagree with the original.
@@ -3094,6 +3095,32 @@ export async function takeEmailBatchForJob(
       attempts: notificationEmailBatches.attempts,
     });
   return { taken: { ...created!, leavesQueued: false }, gaveUp };
+}
+
+/**
+ * THE MEMBERS A FLUSH MAY HAVE BEEN LOST FOR: a queued row past its hour and
+ * younger than `maxAgeHours`. `runEmailFlushSweepJob` queues a flush for each;
+ * a member who already has one waiting costs nothing, pg-boss drops the send.
+ * The upper bound keeps rows stranded before this sweep existed out of it: a
+ * mail about something from weeks ago would be news to nobody. No index on
+ * `created_at`: a scan of this table every ten minutes is cheaper than an
+ * index written on every notification.
+ */
+export async function overdueEmailMembersForJob(
+  ctx: DataContext,
+  minAgeMinutes: number,
+  maxAgeHours: number,
+): Promise<number[]> {
+  const rows = await ctx.tx
+    .selectDistinct({ userId: pendingNotificationEmails.userId })
+    .from(pendingNotificationEmails)
+    .where(
+      and(
+        sql`${pendingNotificationEmails.createdAt} <= now() - make_interval(mins => ${minAgeMinutes})`,
+        sql`${pendingNotificationEmails.createdAt} > now() - make_interval(hours => ${maxAgeHours})`,
+      ),
+    );
+  return rows.map((r) => Number(r.userId));
 }
 
 /** This run's hold on `batch`: the row as it took it, and still open. */

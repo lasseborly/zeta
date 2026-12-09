@@ -184,6 +184,31 @@ describe("the email-flush queue", () => {
     expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 65 })).toBe(true);
     expect(await waiting()).toEqual(["7"]);
   });
+
+  it("moves a later waiting job up for a come-back, and never back", async () => {
+    const q = new PgBossQueue(boss, { schema });
+    const startsIn = async () =>
+      Number(
+        (
+          await admin.unsafe<{ s: number }[]>(
+            `SELECT extract(epoch FROM start_after - now())::int AS s FROM ${schema}.job WHERE name = $1 AND state = 'created'`,
+            [flush],
+          )
+        )[0]!.s,
+      );
+    // A notification after the run's take: an hour out.
+    await q.send(flush, { userId: 7 }, { startAfterSeconds: 3600 });
+    // The run's one-minute retry is dropped, but pulls that job up.
+    expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 65, pullEarlier: true })).toBe(true);
+    expect(await waiting()).toEqual(["7"]);
+    expect(await startsIn()).toBeLessThanOrEqual(65);
+    // A later come-back does not push it back out.
+    await q.send(flush, { userId: 7 }, { startAfterSeconds: 900, pullEarlier: true });
+    expect(await startsIn()).toBeLessThanOrEqual(65);
+    // Without the option, a dropped send leaves it alone.
+    expect(await q.send(flush, { userId: 7 }, { startAfterSeconds: 0 })).toBe(false);
+    expect(await startsIn()).toBeGreaterThan(30);
+  });
 });
 
 describe("the push pool", () => {
@@ -380,7 +405,7 @@ describe("the push pool", () => {
       await new Promise((r) => setTimeout(r, 100));
       events.push(`end ${data.n}`);
       running -= 1;
-    }, POOLS[QUEUES.email]!);
+    }, POOLS[QUEUES.emailFlush]!);
 
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline && events.filter((e) => e.startsWith("end")).length < 5) {

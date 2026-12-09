@@ -197,8 +197,12 @@ export class PgBossQueue implements JobQueue {
    */
   readonly sendInTx: NonNullable<JobQueue["sendInTx"]>;
 
-  constructor(instance: PgBoss, options: { inTx?: boolean } = {}) {
+  /** The instance's schema, which pg-boss keeps private; for `pullEarlier`. */
+  readonly #schema: string;
+
+  constructor(instance: PgBoss, options: { inTx?: boolean; schema?: string } = {}) {
     this.#instance = instance;
+    this.#schema = options.schema ?? config().PGBOSS_SCHEMA;
     this.sendInTx = options.inTx
       ? async (ctx, queue, data, sendOpts = {}) =>
           (await instance.send(queue, data, {
@@ -221,8 +225,22 @@ export class PgBossQueue implements JobQueue {
     data: Record<string, unknown>,
     options: EnqueueOptions = {},
   ): Promise<boolean> {
+    const keyed = withSingletonKey(queue, data, options);
     // pg-boss answers null for a send its singleton rules dropped.
-    return (await this.#instance.send(queue, data, sendOptions(withSingletonKey(queue, data, options)))) != null;
+    if ((await this.#instance.send(queue, data, sendOptions(keyed))) != null) return true;
+    if (!options.pullEarlier || keyed.singletonKey == null) return false;
+    // Dropped for the job waiting under this key: start it no later than
+    // this one would have. If it has started meanwhile, it holds no slot any
+    // more, and the send goes through.
+    const { rows } = await this.#instance.getDb().executeSql(
+      `UPDATE ${this.#schema}.job
+          SET start_after = LEAST(start_after, now() + make_interval(secs => $3))
+        WHERE name = $1 AND singleton_key = $2 AND state = 'created'
+       RETURNING id`,
+      [queue, keyed.singletonKey, options.startAfterSeconds ?? 0],
+    );
+    if (rows.length > 0) return true;
+    return (await this.#instance.send(queue, data, sendOptions(keyed))) != null;
   }
 
   /**
@@ -300,11 +318,14 @@ export class PgBossQueue implements JobQueue {
  */
 const MAIL_POOL: PoolOptions = { concurrency: 1, idleMs: 1_000, timeoutMs: 5 * 60_000 };
 /**
- * THE NOTIFICATION MAIL RUNS TEN AT ONCE, one per member at a time, on both
- * its queues. On 2026-12-08 the old `theta.email`, one job per notification
- * and worked serially, fell half a day behind on runs that found nothing due.
+ * THE NOTIFICATION MAIL RUNS TEN AT ONCE, eight on `theta.email-flush` and
+ * two on the old `theta.email` while it drains, one per member at a time
+ * within each. On 2026-12-08 the old queue, one job per notification and
+ * worked serially, fell half a day behind on runs that found nothing due.
  * `theta.email-flush` keeps one waiting job per member instead (service.ts
- * `scheduleEmailFlush`); ten in flight is what drains the old queue's backlog.
+ * `scheduleEmailFlush`). A member with a job on both queues can have two runs
+ * at once; the advisory lock keeps them apart, for as long as the old queue
+ * lasts.
  *
  * Keyed by member, because `takeEmailBatchForJob` takes a per-member advisory
  * lock: two runs for one member side by side would only hold two connections
@@ -315,7 +336,7 @@ const MAIL_POOL: PoolOptions = { concurrency: 1, idleMs: 1_000, timeoutMs: 5 * 6
  */
 const EMAIL_POOL: PoolOptions = {
   ...MAIL_POOL,
-  concurrency: 10,
+  concurrency: 8,
   serializeBy: (data) => (data.userId == null ? undefined : String(data.userId)),
 };
 /**
@@ -374,7 +395,9 @@ export const POOLS: Partial<Record<QueueName, PoolOptions>> = {
   [QUEUES.push]: { concurrency: 20, idleMs: 250, timeoutMs: 60_000 },
   [QUEUES.mail]: TRANSACTIONAL_MAIL_POOL,
   [QUEUES.emailFlush]: EMAIL_POOL,
-  [QUEUES.email]: EMAIL_POOL,
+  // Draining what was queued before `emailFlush`. Two, so the two pools
+  // together stay at the ten the doc above budgets.
+  [QUEUES.email]: { ...EMAIL_POOL, concurrency: 2 },
   // OSO-1442: one per member who read something, so a busy @alle's reads
   // would queue for half an hour on pg-boss's one-job-per-poll loop.
   [QUEUES.badgeSync]: { concurrency: 5, idleMs: 1_000, timeoutMs: 30_000 },

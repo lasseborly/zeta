@@ -64,6 +64,13 @@ export const QUEUES = {
    */
   email: "theta.email",
   /**
+   * Every ten minutes: a flush for every member with a queued row past its
+   * hour (`runEmailFlushSweepJob`). The backstop for a flush that was never
+   * queued: a send after the commit that failed, or a process that died
+   * before it. Ones already waiting are dropped by pg-boss.
+   */
+  emailFlushSweep: "theta.email-flush-sweep",
+  /**
    * Deliver ONE already-composed message — see src/modules/mail/outbox.ts.
    *
    * Distinct from `theta.email`, which decides WHETHER there is anything to
@@ -219,6 +226,13 @@ export interface EnqueueOptions {
   startAfterSeconds?: number;
   /** pg-boss's per-key dedupe; the data export uses it against a double submit. */
   singletonKey?: string;
+  /**
+   * On a queue with a singleton key (`SINGLETON_KEYS`, worker.ts): when the
+   * send is dropped because the key already has a job waiting, move that
+   * job's start up to this send's, if it is later. A come-back that must run
+   * in a minute is not then held for an hour by a job queued for later.
+   */
+  pullEarlier?: boolean;
   retryLimit?: number;
   /**
    * pg-boss's debounce with `singletonKey`: at most one job per key per this

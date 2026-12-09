@@ -221,10 +221,13 @@ export async function notify(
  */
 async function scheduleEmailFlush(ctx: DataContext, userIds: number[]): Promise<void> {
   if (userIds.length === 0) return;
+  // In id order: two fan-outs to overlapping members insert their keys in
+  // the same order, and cannot deadlock on each other's uncommitted ones.
+  const sorted = [...userIds].sort((a, b) => a - b);
   const send = () =>
     enqueueMany(
       QUEUES.emailFlush,
-      userIds.map((userId) => ({ userId })),
+      sorted.map((userId) => ({ userId })),
       { startAfterSeconds: EMAIL_DELAY_MINUTES * 60 },
     );
   if (!afterCommit(ctx.tx, send)) await send();
