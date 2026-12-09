@@ -22,7 +22,6 @@ import { viewerForPost } from "../../modules/content/postViewer.ts";
 import { requireReadableThread } from "../../modules/content/thread-access.ts";
 import { refuseEventCard } from "../../modules/events/announcement.ts";
 import { groupPath } from "../../modules/groups/path.ts";
-import { notifyIllegalContentReported } from "../../modules/moderation/illegal-report-alert.ts";
 import {
   AdminContentReportSchema,
   AdminReportedContentSchema,
@@ -64,7 +63,7 @@ import {
  * `category`, and lands in the staff DM queue: ./conversations.ts.)
  */
 
-/** A day's reports from one person: each one mails the operator. */
+/** A day's reports from one person. */
 const REPORTS_PER_DAY = 20;
 
 const PostIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -88,7 +87,8 @@ export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
     description:
       "OSO-1594. Goes to Theta's site admins (`GET /admin/content-reports`), " +
       "never to the group's admins or moderators, who are told nothing, and " +
-      "mails the operator the category without the content. Anybody signed " +
+      "the operator's next morning mail lists the category without the " +
+      "content. Anybody signed " +
       "in who can READ the post or comment may file one, a member or not, a " +
       "moderator too; an unreadable one is the 404 of a missing one, and your " +
       "own is 403. `category: other` needs a `text` (422). One per person per " +
@@ -154,12 +154,6 @@ export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
           // The index refused it: a second request racing the first.
           if (!row) throw duplicate();
 
-          await notifyIllegalContentReported(ctx, request.log, {
-            subject: row.kind,
-            category,
-            // Site admins are only mailed when no operator is set, and then never about themselves.
-            involved: [user.id, post.authorId],
-          });
           return { id: row.id, status: row.status, createdAt: row.createdAt.toISOString() };
         }),
       );

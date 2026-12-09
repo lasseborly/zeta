@@ -48,7 +48,6 @@ export {
   buildAccountDeletedEmail,
   buildDataExportReadyEmail,
   buildActivationEmail,
-  buildIllegalContentReportEmail,
   buildOperatorDigestEmail,
   buildFeedbackReplyEmail,
   buildStaffDmReportEmail,
@@ -90,6 +89,5 @@ export {
   settingsFooterText,
   strong,
   type FeedCard,
-  type IllegalReportSubject,
   type LayoutOptions,
 } from "./templates.ts";
