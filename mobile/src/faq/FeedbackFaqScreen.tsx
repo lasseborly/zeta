@@ -192,7 +192,7 @@ const blankQuestion = (): DraftQuestion => ({ key: nextKey++, question: "", answ
 const asText = (topics: { name: string; questions: { question: string; answer: string }[] }[]) =>
   JSON.stringify(topics.map((tp) => [tp.name, tp.questions.map((q) => [q.question, q.answer])]));
 
-/** A topic's or a question's number, big and set apart on the right, so a row is easy to find again. Its field's label says it to a screen reader. */
+/** A topic's or a question's number, big, over its fields at the left, so a row is easy to find again and the fields keep the full width. Its field's label says it to a screen reader. */
 function RowNumber({ n }: { n: string }) {
   const t = useTheme();
   return (
@@ -252,6 +252,7 @@ function Editor({ topics, dockSpace, onDone }: { topics: FeedbackFaqTopic[]; doc
         {draft.map((tp, i) => (
           <FormCard key={tp.key}>
             <View style={styles.numbered}>
+              <RowNumber n={`${i + 1}`} />
               <View style={styles.numberedBody}>
                 <View style={styles.field}>
                   <Label text={tm.topicName} />
@@ -273,12 +274,12 @@ function Editor({ topics, dockSpace, onDone }: { topics: FeedbackFaqTopic[]; doc
                   />
                 </View>
               </View>
-              <RowNumber n={`${i + 1}`} />
             </View>
             {tp.questions.map((q, j) => {
               const n = `${i + 1}.${j + 1}`;
               return (
                 <View key={q.key} style={[styles.numbered, styles.editQuestion, { borderTopColor: t.border }]}>
+                  <RowNumber n={n} />
                   <View style={styles.numberedBody}>
                     <View style={styles.field}>
                       <Label text={tm.question} />
@@ -310,7 +311,6 @@ function Editor({ topics, dockSpace, onDone }: { topics: FeedbackFaqTopic[]; doc
                       style={styles.start}
                     />
                   </View>
-                  <RowNumber n={n} />
                 </View>
               );
             })}
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   start: { alignSelf: "flex-start" },
   footer: { paddingHorizontal: 16, paddingTop: 12, gap: 8, borderTopWidth: StyleSheet.hairlineWidth },
-  numbered: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  numberedBody: { flex: 1, minWidth: 0, gap: 12 },
+  numbered: { gap: 8 },
+  numberedBody: { gap: 12 },
   number: { fontSize: 24, lineHeight: 28, fontVariant: ["tabular-nums"] },
 });

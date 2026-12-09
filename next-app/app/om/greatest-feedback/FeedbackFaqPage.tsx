@@ -124,10 +124,10 @@ const blankQuestion = (): DraftQuestion => ({ key: nextKey++, question: "", answ
 const asText = (topics: { name: string; questions: { question: string; answer: string }[] }[]) =>
   JSON.stringify(topics.map((topic) => [topic.name, topic.questions.map((q) => [q.question, q.answer])]));
 
-/** A topic's or a question's number, big and set apart on the right, so a row is easy to find again. */
-const NUMBER = "shrink-0 font-display text-2xl leading-none text-primary tabular-nums";
+/** A topic's or a question's number, big and set apart on the left, so a row is easy to find again; at least one width, so the fields line up up to 9.9. */
+const NUMBER = "min-w-12 shrink-0 font-display text-2xl leading-none text-primary tabular-nums";
 
-/** A field's label, with its number for screen readers: the eye gets it on the right. */
+/** A field's label, with its number for screen readers: the eye gets it on the left. */
 const numbered = (label: string, n: string) => (
   <>
     {label}
@@ -199,6 +199,9 @@ function Editor({
           <fieldset key={topic.key} className="rounded-xl border border-border p-4">
             <legend className="sr-only">{`${t.topicName} ${i + 1}${topic.name ? `: ${topic.name}` : ""}`}</legend>
             <div className="flex items-start gap-4">
+              <span aria-hidden className={NUMBER}>
+                {i + 1}
+              </span>
               <div className="flex min-w-0 flex-1 flex-wrap items-end gap-2">
                 <Field label={numbered(t.topicName, `${i + 1}`)} className="min-w-[12rem] flex-1">
                   {(input) => (
@@ -224,15 +227,15 @@ function Editor({
                   {t.addQuestion}
                 </Button>
               </div>
-              <span aria-hidden className={NUMBER}>
-                {i + 1}
-              </span>
             </div>
             <div className="mt-2 divide-y divide-border">
               {topic.questions.map((q, j) => {
                 const n = `${i + 1}.${j + 1}`;
                 return (
                   <div key={q.key} className="flex items-start gap-4 py-4">
+                    <span aria-hidden className={NUMBER}>
+                      {n}
+                    </span>
                     <div className="min-w-0 flex-1 space-y-3">
                       <Field label={numbered(t.question, n)}>
                         {(input) => (
@@ -270,9 +273,6 @@ function Editor({
                         {t.deleteQuestion}
                       </Button>
                     </div>
-                    <span aria-hidden className={NUMBER}>
-                      {n}
-                    </span>
                   </div>
                 );
               })}
