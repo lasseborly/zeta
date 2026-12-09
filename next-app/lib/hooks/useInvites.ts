@@ -355,8 +355,8 @@ export function useRegisterViaPersonalInviteLink(token: string) {
 }
 
 /* ---------------------------------------------------------------------------
- * MY OWN INVITATION LINKS — "Inviter til Theta" (OSO-975 in the app, OSO-1015
- * on the web). Live links only, newest first, and no URL in them (A9):
+ * MY OWN INVITATION LINKS — "Inviter til Theta" (OSO-1015; the web's alone
+ * since 2026-12-08). Live links only, newest first, and no URL in them (A9):
  * `useMyInviteLinkUrl` mints one when it is asked for.
  * ------------------------------------------------------------------------- */
 

@@ -95,13 +95,19 @@ export default defineMessages({
 
     // Open sign-up (2026-11-27): the code that makes the account. The same
     // mail whether or not the address has one — there, the code signs it in.
-    signupCodeSubject: "Bekræft din e-mail til Theta",
+    // The send time in the subject (2026-12-08): each mail its own, so a mail
+    // client does not thread "Send igen"'s mails into one.
+    signupCodeSubject: (hour: string, minute: string) => `Bekræft din e-mail til Theta (kl. ${hour}.${minute})`,
     signupCodeHeading: "Bekræft din e-mail",
     signupCodeBody: "Skriv koden i Theta, på siden hvor du opretter din konto:",
     // OSO-1741: people answered the mail with the code, thinking that confirmed it.
-    signupCodeNoReply:
-      "Du skal ikke svare på denne e-mail. Gå tilbage til Theta, og skriv koden der. Har du fået flere mails, så brug koden fra den nyeste.",
+    signupCodeNoReply: "Du skal ikke svare på denne e-mail: skriv koden i Theta.",
     signupCodeLifetime: (minutes: number) => `Koden virker i ${minutes} minutter og kan kun bruges én gang.`,
+    // 2026-12-08: what to do when it does not work, and where to get help.
+    signupCodeTrouble:
+      "Virker koden ikke? Gå tilbage til Theta, og tryk 'Send igen'. Har du fået flere mails, så brug koden fra den nyeste.",
+    /** `address`: the support address, as text or as a link. */
+    signupCodeHelp: (address: string) => `Brug for hjælp? Skriv til ${address}.`,
     signupCodeFine:
       "Har du ikke selv oprettet en konto på Theta, kan du roligt ignorere denne e-mail. Der bliver ikke oprettet nogen konto uden koden.",
 
@@ -147,7 +153,7 @@ export default defineMessages({
     mitidMovedBody:
       "MitID-verificeringen på denne Theta-konto er flyttet til en anden konto. Det er sket med det " +
       "samme MitID, som kontoen blev verificeret med. Denne konto er derfor ikke længere verificeret.",
-    mitidMovedNotYou: "Var det ikke dig, der flyttede verificeringen, så skriv til admin@theta.dk.",
+    mitidMovedNotYou: "Var det ikke dig, der flyttede verificeringen, så skriv til support@theta.dk.",
     contentRemovedSubject: (isComment: boolean): string =>
       isComment ? "Theta har fjernet din kommentar" : "Theta har fjernet dit opslag",
     contentRemovedHeading: (isComment: boolean, removal: string) =>
@@ -168,7 +174,7 @@ export default defineMessages({
     emailChangedBody:
       "Din Theta-konto bruger ikke længere denne e-mailadresse. Mails fra Theta går nu " +
       "til den nye adresse.",
-    emailChangedNotYou: "Var det ikke dig, der skiftede adressen, så skriv til admin@theta.dk.",
+    emailChangedNotYou: "Var det ikke dig, der skiftede adressen, så skriv til support@theta.dk.",
 
     staffDmReportSubject: "Ny anmeldelse af en besked til Theta",
     staffDmReportHeading: "En anmeldelse venter",
@@ -246,7 +252,7 @@ export default defineMessages({
       "Din Theta-konto er slettet. Dine opslag, kommentarer og beskeder er " +
       "erstattet af \"slettet\", og dine dokumenter, begivenheder og filer er " +
       "fjernet. Du kan ikke logge ind med kontoen igen.",
-    deletedNotYou: "Var det ikke dig, der slettede kontoen, så skriv til admin@theta.dk.",
+    deletedNotYou: "Var det ikke dig, der slettede kontoen, så skriv til support@theta.dk.",
 
     exportSubject: "Dine data er klar til download",
     exportHeading: "Dine data er klar",
@@ -254,7 +260,7 @@ export default defineMessages({
       "Din eksport af dine data fra Theta er klar. Du henter den som en zip-fil " +
       `under Indstillinger → Privatliv, hvor du skal være logget ind. Den kan hentes indtil ${until}.`,
     exportCta: "Hent dine data",
-    exportNotYou: "Har du ikke bestilt en eksport, så skriv til admin@theta.dk.",
+    exportNotYou: "Har du ikke bestilt en eksport, så skriv til support@theta.dk.",
 
     replyIntro: (recipient: string, admin: string) =>
       `Hej ${recipient}, ${admin} har svaret på den feedback du sendte til Theta.`,
@@ -337,12 +343,14 @@ export default defineMessages({
     loginFine:
       "If you didn't ask to sign in, you can safely ignore this email. Nobody gets in without the code.",
 
-    signupCodeSubject: "Confirm your email for Theta",
+    signupCodeSubject: (hour, minute) => `Confirm your email for Theta (at ${hour}:${minute})`,
     signupCodeHeading: "Confirm your email",
     signupCodeBody: "Enter the code in Theta, on the page where you're creating your account:",
-    signupCodeNoReply:
-      "There's no need to reply to this email. Go back to Theta and enter the code there. If you got more than one email, use the code from the newest.",
+    signupCodeNoReply: "There's no need to reply to this email: enter the code in Theta.",
     signupCodeLifetime: (minutes) => `The code works for ${minutes} minutes and can only be used once.`,
+    signupCodeTrouble:
+      "Code not working? Go back to Theta and tap 'Send again'. If you got more than one email, use the code from the newest.",
+    signupCodeHelp: (address) => `Need help? Write to ${address}.`,
     signupCodeFine:
       "If you didn't create an account on Theta yourself, you can safely ignore this email. No account is created without the code.",
 
@@ -382,7 +390,7 @@ export default defineMessages({
     mitidMovedBody:
       "The MitID verification on this Theta account has been moved to another account. It was done with " +
       "the same MitID the account was verified with. This account is therefore no longer verified.",
-    mitidMovedNotYou: "If you didn't move the verification, write to admin@theta.dk.",
+    mitidMovedNotYou: "If you didn't move the verification, write to support@theta.dk.",
     contentRemovedSubject: (isComment) => (isComment ? "Theta has removed your comment" : "Theta has removed your post"),
     contentRemovedHeading: (isComment, removal) =>
       `${isComment ? "Your comment" : "Your post"} has been ${removal === "deleted" ? "deleted" : "hidden"}`,
@@ -401,7 +409,7 @@ export default defineMessages({
     emailChangedBody:
       "Your Theta account no longer uses this email address. Email from Theta now goes " +
       "to the new address.",
-    emailChangedNotYou: "If you didn't change the address, write to admin@theta.dk.",
+    emailChangedNotYou: "If you didn't change the address, write to support@theta.dk.",
 
     staffDmReportSubject: "New message report to Theta",
     staffDmReportHeading: "A report is waiting",
@@ -477,7 +485,7 @@ export default defineMessages({
       "Your Theta account has been deleted. Your posts, comments and messages " +
       "have been replaced with \"deleted\", and your documents, events and files " +
       "have been removed. You can't sign in with the account again.",
-    deletedNotYou: "If you didn't delete your account, write to admin@theta.dk.",
+    deletedNotYou: "If you didn't delete your account, write to support@theta.dk.",
 
     exportSubject: "Your data is ready to download",
     exportHeading: "Your data is ready",
@@ -485,7 +493,7 @@ export default defineMessages({
       "Your data export from Theta is ready. Download it as a zip file from " +
       `Settings → Privacy (you'll need to be signed in). It's available until ${until}.`,
     exportCta: "Download your data",
-    exportNotYou: "If you didn't request an export, write to admin@theta.dk.",
+    exportNotYou: "If you didn't request an export, write to support@theta.dk.",
 
     replyIntro: (recipient, admin) =>
       `Hi ${recipient}, ${admin} has replied to the feedback you sent to Theta.`,
@@ -569,7 +577,7 @@ export default defineMessages({
       "Theta-mi kontot peerneqarpoq. Allagarsiussatit, oqaaseqaatitit oqariartuutitillu " +
       "\"slettet\"-imik taarserneqarput, allagaatitit, pisussatullu nalunaarsukkatit filiutitillu " +
       "peerneqarput. Konto atorlugu iseqqissinnaanngilatit.",
-    deletedNotYou: "Konto illit peersimanngikkukku admin@theta.dk-mut allagit.",
+    deletedNotYou: "Konto illit peersimanngikkukku support@theta.dk-mut allagit.",
 
     exportSubject: "Paasissutissaatitit aasinnaanngorpatit",
     exportHeading: "Paasissutissatitit piareerput",
@@ -577,7 +585,7 @@ export default defineMessages({
       "Illit pillutit paasissutissat Thetamut nassiussatit piareerput. Zip-filitut Inissiiffiit → Namminermut paasissutissat " +
       `ataanni aassavatit, tassanilu isersimassaatit. ${until} tikillugu aallertoqarsinnaavoq.`,
     exportCta: "Paasissutissatitit aakkit",
-    exportNotYou: "Paasissutissaatitit piniarsimanngikkukkit admin@theta.dk-mut allagit.",
+    exportNotYou: "Paasissutissaatitit piniarsimanngikkukkit support@theta.dk-mut allagit.",
 
     replyIntro: (recipient, admin) =>
       `Aluu ${recipient}, ${klCase(admin, "-p", "-ip")} Thetamut isummersuutit akivaa.`,
@@ -594,13 +602,17 @@ export default defineMessages({
     loginFine:
       "Isernissamut qinnuteqarsimanngikkuit e-mail una soqutiginngiinnarsinnaavat. Kodeqanngitsut isersinnaanngillat.",
 
-    signupCodeSubject: "Theta-mut e-mailit uppernarsaruk",
+    // Unreviewed Greenlandic draft (2026-12-08): klPending shows the Danish.
+    signupCodeSubject: (hour, minute) => `Theta-mut e-mailit uppernarsaruk (nal. ${hour}.${minute})`,
     signupCodeHeading: "E-mailit uppernarsaruk",
     signupCodeBody: "Theta-mi kontomik pilersitsiffinni quppernermi kodi allaguk:",
     // Unreviewed Greenlandic draft (OSO-1741, round 4): klPending shows the Danish.
-    signupCodeNoReply:
-      "E-mail una akissanngilat. Theta-mut uterit kodilu tassani allaguk. E-mailinik arlalinnik tigusaqarsimaguit kodi e-mailimi nutaanerpaamiittoq atoruk.",
+    signupCodeNoReply: "E-mail una akissanngilat: kodi Theta-mi allaguk.",
     signupCodeLifetime: (minutes) => `Kodi ${klNum(minutes, "-mi", "-imi")} minuttini atuussinnaavoq ataasiaannartagaallunilu.`,
+    // Unreviewed Greenlandic drafts (2026-12-08): klPending shows the Danish.
+    signupCodeTrouble:
+      "Kodi atorsinnaanngila? Theta-mut uterit 'Nassiuteqqiguk'-lu tooruk. E-mailinik arlalinnik tigusaqarsimaguit kodi e-mailimi nutaanerpaamiittoq atoruk.",
+    signupCodeHelp: (address) => `Ikiorteqarusuppit? ${address}-mut allagit.`,
     signupCodeFine:
       "Theta-mi kontomik nammineq pilersitsisimanngikkuit e-mail una soqutiginngiinnarsinnaavat. Kodeqanngitsumik kontomik pilersitsisoqarsinnaanngilaq.",
 
@@ -641,7 +653,7 @@ export default defineMessages({
     mitidMovedBody:
       "Theta-mi kontomi uani MitID-ikkut uppernarsaaneq kontomut allamut nuunneqarpoq. MitID kontop uppernarsarneqarnerani " +
       "atorneqartoq taannarpiaq atorlugu nuunneqarpoq. Taamaattumik konto una uppernarsagaajunnaarpoq.",
-    mitidMovedNotYou: "Uppernarsaaneq illit nuussimanngikkukku uunga allagit: admin@theta.dk.",
+    mitidMovedNotYou: "Uppernarsaaneq illit nuussimanngikkukku uunga allagit: support@theta.dk.",
     contentRemovedSubject: (isComment) => (isComment ? "Theta-p oqaaseqaatit peerpaa" : "Theta-p allagarsiussat peerpaa"),
     contentRemovedHeading: (isComment, removal) =>
       `${isComment ? "Oqaaseqaatit" : "Allagarsiussat"} ${removal === "deleted" ? "peerneqarpoq" : "isertorneqarpoq"}`,
@@ -660,7 +672,7 @@ export default defineMessages({
     emailChangedBody:
       "Thetami kontoppit emaili una atorunnaarpaa. Thetamit e-mailisiat " +
       "e-mailinnut nutaamut nassiunneqassapput.",
-    emailChangedNotYou: "E-mailit illit allanngortissimanngikkukku admin@theta.dk-mut allagit.",
+    emailChangedNotYou: "E-mailit illit allanngortissimanngikkukku support@theta.dk-mut allagit.",
 
     staffDmReportSubject: "Theta-mut oqariartuummik nalunaarutiginninneq nutaaq",
     staffDmReportHeading: "Nalunaarutiginninneq utaqqivoq",
@@ -749,5 +761,6 @@ export default defineMessages({
     "groupCreationBody",
     "signupCodeNoReply",
     "signupCodeBody",
+    "signupCodeSubject", "signupCodeTrouble", "signupCodeHelp",
   ],
 });

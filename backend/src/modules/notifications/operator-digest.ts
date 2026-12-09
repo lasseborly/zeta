@@ -8,9 +8,10 @@ import { feedbackAlertRecipient } from "../feedback/alert.ts";
  * THE OPERATOR'S MORNING MAIL: `theta.operator-digest`, weekdays at 08:30 in
  * `THETA_LOCAL_TIME_ZONE`.
  *
- * Feedback (`POST /feedback`) and requests for the verification meeting
- * (`POST /me/verification-request`) used to mail the operator one message
- * each, as they arrived. They are triaged once a day, so they are now told
+ * Feedback (`POST /feedback`), requests for the verification meeting
+ * (`POST /me/verification-request`) and reports of illegal content (OSO-1594,
+ * since drizzle/0190) used to mail the operator one message each, as they
+ * arrived. They are triaged once a day, so they are now told
  * once a day: everything since the last run, in one mail. Monday's covers the
  * weekend. A morning with nothing new sends nothing.
  *
@@ -22,13 +23,21 @@ import { feedbackAlertRecipient } from "../feedback/alert.ts";
  * a run that fails sends nothing and stamps nothing, and pg-boss's retry, or
  * the next morning, picks the same rows up.
  */
-export async function runOperatorDigestJob(): Promise<{ feedback: number; verificationRequests: number; sent: boolean }> {
+export async function runOperatorDigestJob(): Promise<{
+  feedback: number;
+  verificationRequests: number;
+  illegalReports: number;
+  sent: boolean;
+}> {
   return notificationsRepo.withSystemData(async (ctx) => {
     const feedback = await operatorDigestRepo.takePendingFeedbackForJob(ctx);
     const requests = await operatorDigestRepo.takePendingVerificationRequestsForJob(ctx);
+    const illegal = await operatorDigestRepo.takePendingIllegalReportsForJob(ctx);
     const to = feedbackAlertRecipient();
-    const counts = { feedback: feedback.length, verificationRequests: requests.length };
-    if (to == null || (feedback.length === 0 && requests.length === 0)) return { ...counts, sent: false };
+    const counts = { feedback: feedback.length, verificationRequests: requests.length, illegalReports: illegal.length };
+    if (to == null || (feedback.length === 0 && requests.length === 0 && illegal.length === 0)) {
+      return { ...counts, sent: false };
+    }
 
     // An operator mail, to an address and not a member: always Danish.
     const mail = withLocale(null, () =>
@@ -46,6 +55,7 @@ export async function runOperatorDigestJob(): Promise<{ feedback: number; verifi
           requesterEmail: r.email,
           reason: r.reason,
         })),
+        illegalReports: illegal,
       }),
     );
     await sendEmailInTx(ctx, mail);

@@ -857,8 +857,17 @@ body {
    short page shows nothing there. It also holds while a dialog freezes the
    page (`overflow: hidden` on <html>, useBodyScrollLock), so nothing slides
    into the scrollbar's room then either. Overlay scrollbars (phones, the
-   app) take no room and are unaffected. */
+   app) take no room and are unaffected.
+   `scrollbar-gutter` alone did not hold in Chrome on a Mac: a reload of a
+   short page (Inviter en ven while it loads) still moved everything 6px. So
+   the page's scrollbar is always there (`overflow-y: scroll`); its track is
+   clear and a page with nothing to scroll has no handle, so it looks the same
+   as the kept gutter. The gutter rule stays for the scroll lock, which sets
+   `overflow: hidden`, and for forced colours (below). Code that looks for the
+   nearest scroll box stops short of <html> and <body> (caretInView,
+   EmojiGrid): they are the page. */
 html {
+  overflow-y: scroll;
   scrollbar-gutter: stable;
   /* The canvas is the page's ground. A fast scroll outruns what the browser
      has drawn (Firefox most of all), and until it catches up it shows this
@@ -869,6 +878,14 @@ html {
      the header it is a grey strip past the header's edge line. A white page
      (the privacy policy) now flashes grey instead, rarer than the reverse. */
   background-color: var(--ground);
+}
+/* Forced colours draw the system's own scrollbar, arrows and all, and an
+   always-there one would stand on every short page: the kept gutter alone
+   there. */
+@media (forced-colors: active) {
+  html {
+    overflow-y: auto;
+  }
 }
 /* That colour is also the canvas below the body, so the body reaches at least
    the screen's bottom: a short page (a login, an empty list) keeps its own
@@ -908,16 +925,17 @@ body {
   font-weight: 400;
 }
 
-/* Page headings are set in the display face — but LAYERED, so a heading that
-   says otherwise can say it (OSO-576). Unlayered, this rule beat every
-   font-family utility in `@layer utilities` no matter how specific, which is
-   how a post title on the detail page kept rendering in Neureal while the same
-   title in a feed rendered in Inter: `PostCard`'s `[font-family:…]` override
-   had been dead since it was written. In `@layer base` the utility wins, and
-   an h1 with no font-family class still gets Neureal exactly as before. */
+/* Page headings are Inter Semi Bold (2026-12-08): they were Neureal, the
+   display face, until a page heading became `PAGE_TITLE`
+   (components/ui/PageHeader.tsx). Neureal stays for the wordmark and the few
+   display headings that ask for it (`font-display`). The weight is here so an
+   h1 with no class of its own is not drawn in the body's Light.
+   LAYERED, so a heading that says otherwise can say it (OSO-576): unlayered,
+   this rule beat every utility in `@layer utilities` however specific. */
 @layer base {
   h1 {
-    font-family: "Neureal", var(--font-inter), sans-serif;
+    font-family: var(--font-inter), sans-serif;
+    font-weight: 600;
   }
 }
 

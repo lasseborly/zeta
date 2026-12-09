@@ -974,6 +974,16 @@ export async function restoreToEvent(
     .where(and(eq(eventRemovals.eventId, input.eventId), eq(eventRemovals.userId, input.userId)));
 }
 
+/**
+ * A groupless event moved into a group: its removals go with its groupless
+ * shape. From here the group's membership decides who is in, and a removal
+ * row would otherwise keep shutting someone out of a group event, where
+ * nothing lists it or undoes it.
+ */
+export async function clearEventRemovals(ctx: DataContext, eventId: number): Promise<void> {
+  await ctx.tx.delete(eventRemovals).where(eq(eventRemovals.eventId, eventId));
+}
+
 /** OSO-1643 (D8): who the organizers removed, newest first. Organizers only, by RLS. */
 export async function eventRemovalsFor(
   ctx: DataContext,
@@ -1404,6 +1414,8 @@ export interface EventPatch {
   requestQuestion?: string | null;
   /** OSO-1643: a groupless event's "Vis på Theta". */
   listed?: boolean;
+  /** Only ever `false`: a groupless event moved into a group, for good (`PATCH groupIds`). */
+  groupless?: false;
 }
 
 export async function updateEvent(
