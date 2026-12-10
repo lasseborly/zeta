@@ -9,6 +9,14 @@
  * GC on CI) and arm64-v8a-only ABIs (the sideload APK targets arm64 phones;
  * four full ABI sets quadruple the native build for nothing).
  *
+ * Compression: the template ships native libs and the Hermes bundle STORED
+ * (uncompressed) in the APK so Android can mmap them straight off the
+ * install — that cost the sideload download ~25 MiB. This compresses both:
+ * `expo.useLegacyPackaging=true` (AGP then DEFLATEs the .so files; they are
+ * extracted to the app's data dir at install, first boot a little slower)
+ * and `android.enableBundleCompression=true` (same for the JS bundle).
+ * resources.arsc stays uncompressed either way, as targetSdk 30+ requires.
+ *
  * Idempotent: skips parts already in place.
  */
 const fs = require("fs");
@@ -20,12 +28,21 @@ const heapOld = "org.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=512m";
 const heapNew = "org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m";
 const abiOld = "reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64";
 const abiNew = "reactNativeArchitectures=arm64-v8a";
+const legacyOld = "expo.useLegacyPackaging=false";
+const legacyNew = "expo.useLegacyPackaging=true";
+const bundleOld = "android.enableBundleCompression=false";
+const bundleNew = "android.enableBundleCompression=true";
 let gChanged = false;
 if (g.includes(heapOld)) { g = g.replace(heapOld, heapNew); gChanged = true; }
 if (g.includes(abiOld)) { g = g.replace(abiOld, abiNew); gChanged = true; }
+if (g.includes(legacyOld)) { g = g.replace(legacyOld, legacyNew); gChanged = true; }
+else if (!g.includes(legacyNew)) { console.error("gradle.properties: expected expo.useLegacyPackaging=false line not found"); process.exit(1); }
+// The template does not carry the bundle line at all (build.gradle defaults
+// it to false) — add it when absent.
+if (!g.includes(bundleNew)) { if (!g.endsWith("\n")) g += "\n"; g += `# Compress the Hermes JS bundle in the APK.\n${bundleNew}\n`; gChanged = true; }
 if (gChanged) {
   fs.writeFileSync(gp, g);
-  console.log("gradle.properties patched: 4 GB heap, arm64-v8a only");
+  console.log("gradle.properties patched: 4 GB heap, arm64-v8a only, compressed libs+bundle");
 } else if (!g.includes("-Xmx4096m") || !g.includes("reactNativeArchitectures=arm64-v8a")) {
   console.error("gradle.properties: expected template lines not found - prebuild output changed?");
   process.exit(1);
