@@ -14,11 +14,13 @@
  *                    from this server's own address, and all visitors share one
  *                    rate-limit bucket per server.
  *
- * The chain is passed on UNCHANGED, exactly as the browser path does: the
- * `/api/v1` rewrite in `next.config.ts` forwards it as it came and adds no hop.
- * This server is one of the trusted hops, so the backend walks past it to the
- * entry the edge wrote, and anything a client typed further left is never
- * reached. Appending our own address here would be the one wrong move: it
+ * The chain is passed on UNCHANGED. The browser's own `/api/v1` calls reach
+ * the backend with the chain the edge wrote and no hop of ours in it, whether
+ * the edge routes them straight to the backend or through the rewrite in
+ * `next.config.ts`, which forwards the header as it came. This server is one of
+ * the backend's trusted hops, so it walks past us to the same entry the edge
+ * wrote, and the page read and the browser call end with the same
+ * `request.ip`. Appending our own address here would be the one wrong move: it
  * would add a trusted entry the browser path does not have.
  */
 const FORWARDED = ["cookie", "x-forwarded-for"] as const;
