@@ -233,8 +233,9 @@ function isBrowserNavigation(request: NextRequest) {
 async function legacyRedirect(request: NextRequest): Promise<NextResponse | null> {
   const parts = planLegacyRedirect(request.nextUrl.pathname, request.nextUrl.searchParams);
   if (parts.length === 0) return null;
-  const cookie = request.headers.get("cookie");
-  const resolved = await Promise.all(parts.map((p) => resolveLegacyId(p.kind, p.old, cookie)));
+  const resolved = await Promise.all(
+    parts.map((p) => resolveLegacyId(p.kind, p.old, request.headers)),
+  );
   const target = applyLegacyPlan(parts, resolved, request.nextUrl);
   return target ? NextResponse.redirect(target, 308) : null;
 }

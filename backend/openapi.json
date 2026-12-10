@@ -1713,7 +1713,7 @@
             "properties": {
               "ids": {
                 "minItems": 1,
-                "maxItems": 100,
+                "maxItems": 104,
                 "type": "array",
                 "items": {
                   "type": "integer",
@@ -1778,7 +1778,7 @@
         "properties": {
           "ids": {
             "minItems": 1,
-            "maxItems": 100,
+            "maxItems": 104,
             "type": "array",
             "items": {
               "type": "integer",
@@ -1798,7 +1798,7 @@
         "properties": {
           "ids": {
             "minItems": 1,
-            "maxItems": 100,
+            "maxItems": 104,
             "type": "array",
             "items": {
               "type": "integer",
@@ -12661,7 +12661,8 @@
           "event_post",
           "content_removed_by_theta",
           "group_content_removed_by_theta",
-          "content_report_resolved"
+          "content_report_resolved",
+          "theta_message"
         ],
         "x-theta-open-enum": true
       },
