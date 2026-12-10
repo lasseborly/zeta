@@ -532,10 +532,17 @@ describe("middleware: legacy addresses", () => {
     expect(location).toBe(`https://app.theta.dk/grupper/${G}`);
   });
 
-  it("forwards the visitor's cookie, since the mapping is viewer-scoped", async () => {
+  it("hands the lookup the visitor's cookie and address", async () => {
     resolves({ "group/hemmelig": Number(G) });
-    await redirectOf("/grupper/hemmelig", { ...BROWSER, cookie: "_t=abc; other=1" });
-    expect(resolve).toHaveBeenCalledWith("group", "hemmelig", "_t=abc; other=1");
+    await redirectOf("/grupper/hemmelig", {
+      ...BROWSER,
+      cookie: "_t=abc; other=1",
+      "x-forwarded-for": "203.0.113.7",
+    });
+    const incoming = resolve.mock.calls[0]![2];
+    expect(resolve.mock.calls[0]!.slice(0, 2)).toEqual(["group", "hemmelig"]);
+    expect(incoming.get("cookie")).toBe("_t=abc; other=1");
+    expect(incoming.get("x-forwarded-for")).toBe("203.0.113.7");
   });
 
   it("passes an old slug that does not resolve through, to 404 as before", async () => {
